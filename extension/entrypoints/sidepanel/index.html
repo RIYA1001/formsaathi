@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FormSaathi</title>
+  </head>
+  <body>
+    <main>
+      <h1>FormSaathi</h1>
+      <label for="language">Language</label>
+      <select id="language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="gu">ગુજરાતી</option>
+      </select>
+
+      <section aria-labelledby="current-label">
+        <label id="current-label" for="question">Current question</label>
+        <select id="question" disabled></select>
+        <p id="details"></p>
+        <div id="instructions"></div>
+        <details id="choices" hidden>
+          <summary>Choices</summary>
+          <ul id="choice-list"></ul>
+        </details>
+      </section>
+
+      <form id="answer-form">
+        <label for="answer">Your answer</label>
+        <textarea id="answer" rows="4" dir="auto" disabled></textarea>
+        <button id="confirm" disabled>Confirm and fill</button>
+      </form>
+      <p id="status" role="status"></p>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
