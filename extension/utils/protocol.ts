@@ -1,5 +1,4 @@
 export const formMatch = 'https://docs.google.com/forms/*';
-export const scholarshipForm = 'https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform';
 
 export interface Question {
   id: string;
@@ -8,11 +7,13 @@ export interface Question {
   type: string;
   required: boolean;
   choices: string[];
+  selected: string[];
+  choiceMode?: "single" | "multiple";
   editable: boolean;
 }
 
 export type FormRequest =
   | { type: 'formsaathi:read' }
-  | { type: 'formsaathi:fill'; questionId: string; answer: string };
+  | { type: 'formsaathi:fill'; questionId: string; answer: string | string[] };
 
 export type FillResult = { ok: true } | { ok: false; error: string };

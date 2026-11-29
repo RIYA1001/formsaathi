@@ -8,13 +8,14 @@
   <body>
     <main>
       <h1>FormSaathi</h1>
-      <label for="language">Language</label>
+      <label for="language">Answer language</label>
       <select id="language">
         <option value="en">English</option>
         <option value="hi">हिन्दी</option>
         <option value="gu">ગુજરાતી</option>
       </select>
 
+      <p id="ready" role="status">Checking translation service?</p>
       <section aria-labelledby="current-label">
         <label id="current-label" for="question">Current question</label>
         <select id="question" disabled></select>
@@ -27,8 +28,17 @@
       </section>
 
       <form id="answer-form">
-        <label for="answer">Your answer</label>
+        <fieldset id="choice-answer" hidden>
+          <legend>Original options</legend>
+          <div id="choice-options"></div>
+        </fieldset>
+        <label id="answer-label" for="answer">Your answer</label>
         <textarea id="answer" rows="4" dir="auto" disabled></textarea>
+        <div id="review" hidden>
+          <button id="translate" type="button">Translate to English</button>
+          <label for="english">English answer</label>
+          <textarea id="english" rows="4"></textarea>
+        </div>
         <button id="confirm" disabled>Confirm and fill</button>
       </form>
       <p id="status" role="status"></p>

@@ -4,6 +4,11 @@ import { formMatch, type FillResult, type FormRequest, type Question } from '../
 
 const controlsSelector = 'input:not([type=hidden]), textarea, select, [role=radiogroup], [role=listbox], [role=checkbox], [role=radio]';
 const choiceSelector = '[role=radio], [role=checkbox], [role=option], option';
+const enabled = (element: HTMLElement) => !element.matches(':disabled, [aria-disabled=true]');
+const visible = (element: HTMLElement) => element.checkVisibility({ visibilityProperty: true });
+const selected = (element: HTMLElement) => element instanceof HTMLOptionElement
+  ? element.selected : element.getAttribute('aria-checked') === 'true' || element.getAttribute('aria-selected') === 'true';
+
 const requiredMarker = '.vnumgf, [aria-label="Required question"]';
 
 function fieldType(item: HTMLElement, control: HTMLElement) {
@@ -37,12 +42,20 @@ function describeQuestion(item: HTMLElement, id: string) {
     .filter((element): element is HTMLElement => !!element && item.contains(element) && !element.matches('[role=alert]'));
   const descriptions = [...item.querySelectorAll<HTMLElement>('.gubaDc'), ...describedBy];
   const instructions = [...new Set(descriptions.map((element) => element.innerText.trim()).filter(Boolean))];
-  const choices = [...new Set([...item.querySelectorAll<HTMLElement>(choiceSelector)].map((element) => {
-    if (element.getAttribute('data-value') === '' || (element instanceof HTMLOptionElement && !element.value)) return '';
-    return (element.getAttribute('aria-label') || element.textContent || element.getAttribute('data-value') || '').trim();
-  }).filter(Boolean))];
+  const options = [...item.querySelectorAll<HTMLElement>(choiceSelector)].flatMap((element) => {
+    if (element.getAttribute('data-value') === '' || (element instanceof HTMLOptionElement && !element.value)) return [];
+    const label = (element.getAttribute('aria-label') || element.textContent || element.getAttribute('data-value') || '').trim();
+    return label ? [{ label, element }] : [];
+  });
+  const choices = [...new Set(options.map(({ label }) => label))];
   const type = fieldType(item, control);
-  const input = ['Short answer', 'Paragraph', 'Number'].includes(type)
+  const group = item.querySelector<HTMLElement>('select, [role=listbox], [role=radiogroup]');
+  const choiceMode = choices.length && !item.querySelector('input[type=text], [role=row]')
+    && (!group || enabled(group)) && options.some(({ element }) => enabled(element))
+    ? type === 'Checkboxes' ? 'multiple' : 'single'
+    : undefined;
+  const input = (['Short answer', 'Paragraph', 'Number'].includes(type)
+    || control.matches('input[type=date], input[type=time]'))
     && (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)
     && !control.disabled && !control.readOnly && control.checkVisibility()
     ? control : undefined;
@@ -54,9 +67,11 @@ function describeQuestion(item: HTMLElement, id: string) {
     type,
     required: !!item.querySelector(`${requiredMarker}, [required], [aria-required=true]`),
     choices,
-    editable: !!input,
+    selected: [...new Set(options.filter(({ element }) => selected(element)).map(({ label }) => label))],
+    choiceMode,
+    editable: !!input || !!choiceMode,
   };
-  return { question, input };
+  return { question, input, options, group };
 }
 
 export default defineContentScript({
@@ -74,20 +89,68 @@ export default defineContentScript({
             id = crypto.randomUUID();
             ids.set(item, id);
           }
-          const result = describeQuestion(item, id);
+          const form = item.closest('form')!;
+          if (!ids.has(form)) ids.set(form, crypto.randomUUID());
+          const result = describeQuestion(item, JSON.stringify([location.href, ids.get(form), id]));
           return result ? [result] : [];
         });
     }
 
     const questions = () => scan().map(({ question }) => question);
 
-    function fill(questionId: string, answer: string): FillResult {
+    async function fill(questionId: string, answer: string | string[]): Promise<FillResult> {
       const field = scan().find(({ question }) => question.id === questionId);
-      if (!field?.input) return { ok: false, error: 'This field is unavailable. Select an editable question.' };
+      if (field?.question.choiceMode && Array.isArray(answer)) {
+        const { question, options, group } = field;
+        const error = { ok: false as const, error: 'Could not apply the selection. Check the question in Google Forms.' };
+        const requested = new Set(answer);
+        if (answer.some((label) => !question.choices.includes(label))
+          || (question.choiceMode === 'single' && requested.size !== 1)) return error;
+        const matches = options.filter(({ label }) => requested.has(label));
+        if (group instanceof HTMLSelectElement) {
+          const option = matches[0]?.element;
+          if (!(option instanceof HTMLOptionElement) || !enabled(option)) return error;
+          group.value = option.value;
+          group.dispatchEvent(new Event('input', { bubbles: true }));
+          group.dispatchEvent(new Event('change', { bubbles: true }));
+          return { ok: true };
+        }
+        if (group?.matches('[role=listbox]')) {
+          if (!matches.some(({ element }) => selected(element))) {
+            if (group.getAttribute('aria-expanded') !== 'true') {
+              const opener = group.querySelector<HTMLElement>('[jsname=LgbsSe]') ?? group;
+              opener.click();
+            }
+            let option: HTMLElement | undefined;
+            for (let attempt = 0; attempt < 30 && !option; attempt++) {
+              await new Promise((resolve) => window.setTimeout(resolve, 25));
+              const current = scan().find(({ question }) => question.id === questionId);
+              const popup = group.querySelector('[jsname=V68bde]');
+              option = current?.options.find(({ label, element }) =>
+                requested.has(label) && enabled(element) && visible(element)
+                && (popup ? popup.contains(element) : group.getAttribute('aria-expanded') === 'true'))?.element;
+            }
+            if (!option) return error;
+            option.click();
+          }
+        } else {
+          const changes = options.filter(({ label, element }) => question.choiceMode === 'multiple'
+            ? requested.has(label) !== selected(element) : requested.has(label) && !selected(element));
+          if (changes.some(({ element }) => !enabled(element) || !visible(element))) return error;
+          changes.forEach(({ element }) => element.click());
+        }
+        for (let attempt = 0; attempt < 30; attempt++) {
+          const actual = scan().find(({ question }) => question.id === questionId)?.question.selected;
+          if (actual?.length === requested.size && actual.every((label) => requested.has(label))) return { ok: true };
+          await new Promise((resolve) => window.setTimeout(resolve, 25));
+        }
+        return error;
+      }
+      if (typeof answer !== 'string' || !field?.input) return { ok: false, error: 'This field is unavailable. Select an editable question.' };
       const { input } = field;
       const previousAnswer = input.value;
       input.value = answer;
-      if (answer && !input.value) {
+      if (input.value !== answer || !input.validity.valid) {
         input.value = previousAnswer;
         return { ok: false, error: 'Enter a value accepted by this field.' };
       }
@@ -96,14 +159,14 @@ export default defineContentScript({
       input.dispatchEvent(new Event('change', { bubbles: true }));
       input.blur();
       input.scrollIntoView({ block: 'nearest' });
-      return { ok: true };
+      return input.value === answer ? { ok: true } : { ok: false, error: 'The form changed the answer. Review the field.' };
     }
 
     const onMessage: Parameters<typeof browser.runtime.onMessage.addListener>[0] = (raw) => {
       const message = raw as FormRequest | undefined;
       if (message?.type === 'formsaathi:read') return Promise.resolve(questions());
-      if (message?.type === 'formsaathi:fill' && typeof message.answer === 'string') {
-        return Promise.resolve(fill(message.questionId, message.answer));
+      if (message?.type === 'formsaathi:fill' && (typeof message.answer === 'string' || Array.isArray(message.answer))) {
+        return fill(message.questionId, message.answer);
       }
     };
     browser.runtime.onMessage.addListener(onMessage);
@@ -126,7 +189,7 @@ export default defineContentScript({
       childList: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['hidden', 'style', 'class', 'disabled', 'readonly', 'aria-hidden', 'aria-required', 'required'],
+      attributeFilter: ['hidden', 'style', 'class', 'disabled', 'readonly', 'aria-hidden', 'aria-checked', 'aria-selected', 'aria-required', 'required'],
     });
     announceChanges();
     ctx.onInvalidated(() => {

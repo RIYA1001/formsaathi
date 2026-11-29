@@ -1,0 +1,17 @@
+services:
+  extension:
+    build: ./extension
+    volumes:
+      - ./build/chrome:/export
+  api:
+    build: ./translation
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - models:/root/.ollama
+volumes:
+  models:
