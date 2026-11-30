@@ -29,6 +29,18 @@ class Speech(BaseModel):
 
 @router.post("/speech")
 def speech(data: Speech):
+    if data.language == "gu":
+        if not Path("/models/gujarati-tts/onnx/vocoder.onnx").is_file():
+            raise HTTPException(503, "Gujarati voice model is not installed. Run the Gujarati model setup.")
+        try:
+            with lock:
+                result = subprocess.run([sys.executable, "/app/gujarati.py"],
+                    input=data.text.encode("utf-8"), capture_output=True, timeout=90)
+            if result.returncode:
+                raise HTTPException(503, "Gujarati voice could not load or synthesize. Check its model files and ONNX runtime.")
+            return Response(result.stdout, media_type="audio/wav", headers={"Cache-Control":"no-store"})
+        except subprocess.TimeoutExpired:
+            raise HTTPException(504, "Gujarati audio generation timed out. Try a shorter passage.") from None
     result = subprocess.run(["espeak-ng", "-v", data.language, "--stdout", "--stdin"],
                             input=data.text.encode(), capture_output=True, timeout=45)
     if result.returncode or not result.stdout:

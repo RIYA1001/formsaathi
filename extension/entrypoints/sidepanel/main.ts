@@ -4,6 +4,7 @@ import './style.css';
 import { t, guide } from './locale';
 import { questionText } from './question-text';
 import { createVoice } from './voice';
+import { reviewedDate } from '../../utils/date';
 
 const language = document.querySelector<HTMLSelectElement>('#language')!;
 const picker = document.querySelector<HTMLSelectElement>('#question')!;
@@ -125,16 +126,20 @@ function invalidate() {
   pending?.abort();
   pending = undefined;
   english.value = language.value === 'en' || usesNativeFormat() ? answer.value : '';
+  if (currentQuestion()?.type === 'Date') english.value = reviewedDate(answer.value,currentQuestion()?.dateFormat);
 }
 
 async function checkService() {
   try {
+    const health = await fetch(api + '/health', { signal: AbortSignal.timeout(5000), cache: 'no-store' });
+    if (!health.ok) throw Error();
+    readiness.textContent = t('Voice service available');
     const response = await fetch(api + '/ready', { signal: AbortSignal.timeout(5000), cache: 'no-store' });
     if (!response.ok) throw Error();
     const state = await response.json();
-    readiness.textContent = state.ready ? t('Translation ready') : t('Translation unavailable. Start Compose or enter English manually.');
+    readiness.textContent = t('Voice service available')+' · '+(state.ready ? t('Translation ready') : t('Translation model unavailable'));
   } catch {
-    readiness.textContent = t('Translation unavailable. Start Compose or enter English manually.');
+    readiness.textContent = t('Local service unavailable. Start Docker or WSL. You can type your answer.');
   }
 }
 void checkService();
@@ -158,13 +163,13 @@ english.addEventListener('input', () => {
 });
 translate.addEventListener('click', async () => {
   const question = currentQuestion();
-  if (voice.blocked() || !question?.editable || !answer.value.trim() || pending) return;
+  if (voice.blocked() || !question?.editable || question.choiceMode || usesNativeFormat() || !answer.value.trim() || pending) return;
   const version = ++generation;
   const controller = new AbortController();
   pending = controller;
   const timeout = window.setTimeout(() => controller.abort(), 305000);
   renderQuestion();
-  status.textContent = t('Preparing English answer…');
+  status.textContent = t('Translating…');
   try {
     const response = await fetch(api + '/translate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
@@ -233,13 +238,17 @@ function renderQuestion() {
   answer.disabled = !question?.editable;
   const textReview = !!question?.editable && !choiceMode;
   document.querySelector<HTMLElement>('#review')!.hidden = !textReview && !(choiceMode && answer.value.trim());
-  translate.hidden = language.value === 'en' || usesNativeFormat();
+  translate.hidden = !!choiceMode || language.value === 'en' || usesNativeFormat();
+  english.placeholder = question?.dateFormat ?? '';
   translate.disabled = !!pending || !answer.value.trim();
+  translate.toggleAttribute('data-translating', !!pending);
+  translate.textContent = t(pending ? 'Translating…' : 'Translate to English');
   english.disabled=voice.blocked();
   translate.disabled ||= voice.blocked();
   voice.renderInputButton();
   paintText();
   confirm.disabled = voice.blocked() || !question?.editable || filling || !!pending || (!!choiceMode && !choiceResolved) || (textReview && !english.value.trim());
+  if (question?.type === 'Date' && (!english.value || reviewedDate(english.value, question.dateFormat) !== english.value)) confirm.disabled = true;
 }
 
 function selectQuestions(next: Question[], emptyMessage: string) {

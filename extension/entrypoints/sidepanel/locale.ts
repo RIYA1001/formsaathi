@@ -1,4 +1,9 @@
 const phrases: Record<string, [string,string]> = {
+  'Voice service available': ['आवाज़ सेवा उपलब्ध है', 'અવાજ સેવા ઉપલબ્ધ છે'],
+  'Translation model unavailable': ['अनुवाद मॉडल उपलब्ध नहीं है', 'અનુવાદ મોડેલ ઉપલબ્ધ નથી'],
+  'Local service unavailable. Start Docker or WSL. You can type your answer.': ['स्थानीय सेवा उपलब्ध नहीं है। Docker या WSL चालू करें। आप उत्तर लिख सकते हैं।', 'સ્થાનિક સેવા ઉપલબ્ધ નથી. Docker અથવા WSL ચાલુ કરો. તમે જવાબ લખી શકો છો.'],
+  'Check the date format on the form or speak again.': ['फ़ॉर्म में तारीख का प्रारूप जाँचें या फिर बोलें।', 'ફોર્મમાં તારીખનું સ્વરૂપ તપાસો અથવા ફરી બોલો.'],
+  'Translating…': ['अनुवाद हो रहा है…', 'અનુવાદ થઈ રહ્યો છે…'],
   "Answer language": [
     "उत्तर की भाषा",
     "જવાબની ભાષા"

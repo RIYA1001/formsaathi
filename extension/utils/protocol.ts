@@ -5,8 +5,10 @@ export interface Question {
   label: string;
   instructions: string[];
   type: string;
+  dateFormat?: string;
   required: boolean;
   choices: string[];
+  optionValues?: [string,string][];
   selected: string[];
   choiceMode?: "single" | "multiple";
   editable: boolean;

@@ -1,5 +1,6 @@
 import os
 import re
+import unicodedata
 from typing import Literal
 
 import httpx
@@ -36,17 +37,32 @@ async def ready():
         return {"ready": False, "message": "Start Ollama with docker compose up -d."}
 
 
+@app.get("/health")
+def health():
+    from voice import model_path
+    return {"api": True, "transcription": (model_path / "model.bin").is_file()}
+
+
 @app.post("/translate")
 async def translate(data: Translation):
     source = LANGUAGES[data.source]
+    text = "".join(str(unicodedata.decimal(c)) if c.isdecimal() else c for c in data.text)
+    if re.fullmatch(r"[0-9\s.,+()/₹%:-]+", text):
+        return {"english": text}
+    if re.search(r"\b(?:full|first|middle|last|given|family|sur)\s*name\b|^(?:name|.*(?:applicant|student|father|mother|guardian).*name.*)$|नाम|નામ", data.question, re.I):
+        return {"english": re.sub(r"[\u0900-\u097f\u0a80-\u0aff]+", romanize_name, text)}
     prompt = (
         f"Prepare a {source} ({data.source}) answer in English ({data.target}). "
         f"The form field is {data.field_type}. Its label is {data.question!r}. "
         "Translate meaning for descriptions and occupations. For personal names and "
-        "localities suggest Latin-script spelling. Preserve existing English spelling "
+        "localities suggest Latin-script spelling. In addresses, transliterate locality and street names, "
+        "translate descriptive directions, and retain house numbers, postal codes and their order. "
+        "Preserve existing English spelling "
         "and digits. Never supply missing details. Return only the answer.\n\n\n"
-        + data.text
+        + text
     )
+    if not re.search(r"address|street|locality|पता|સરનામ", data.question, re.I):
+        prompt = f"Translate this {source} text into English. Output only the English translation:\n{text}"
     try:
         async with inference_lock, httpx.AsyncClient(trust_env=False, timeout=300) as client:
             response = await client.post(BASE + "/api/chat", json={
@@ -60,10 +76,37 @@ async def translate(data: Translation):
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
         raise HTTPException(503, "Check docker compose logs api ollama, or enter English manually.")
     if (not result or re.search(r"[\u0900-\u097f\u0a80-\u0aff]", re.sub(r"\d", "", result))
-            or re.findall(r"\d+", data.text) != re.findall(r"\d+", result)
+            or re.findall(r"\d+", text) != re.findall(r"\d+", result)
             or any(word not in result for word in re.findall(r"[A-Za-z]+", data.text))):
         raise HTTPException(422, "Could not preserve the original details. Enter the English answer manually.")
     return {"english": result}
+
+
+def romanize_name(match):
+    # The two scripts share consonant and vowel offsets in Unicode.
+    letters = {}
+    for start, values in [(5, "a aa i ee u oo ri"), (15, "e ai"), (19, "o au"),
+                          (21, "k kh g gh ng ch chh j jh ny t th d dh n t th d dh n"),
+                          (42, "p ph b bh m y r"), (50, "l l"), (53, "v sh sh s h")]:
+        letters.update(enumerate(values.split(), start))
+    signs = {62:"a",63:"i",64:"ee",65:"u",66:"oo",67:"ri",69:"e",71:"e",72:"ai",73:"o",75:"o",76:"au",77:""}
+    parts = []
+    consonant = False
+    for char in unicodedata.normalize("NFD", match.group()):
+        offset = ord(char) - (0xA80 if ord(char) >= 0xA80 else 0x900)
+        if offset == 60 and consonant:
+            parts[-1] = {"k":"q","kh":"kh","g":"gh","j":"z","d":"r","dh":"rh","ph":"f"}.get(parts[-1],parts[-1])
+        elif offset in signs:
+            parts.append(signs[offset])
+            consonant = False
+        else:
+            if consonant:
+                parts.append("a")
+            if offset not in letters and offset not in (1,2,3):
+                raise HTTPException(422, "Please enter the preferred Latin spelling for this name.")
+            parts.append(letters.get(offset, "h" if offset == 3 else "n"))
+            consonant = 21 <= offset <= 57
+    return "".join(parts).capitalize()
 
 
 

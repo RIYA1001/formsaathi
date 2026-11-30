@@ -48,13 +48,18 @@ function describeQuestion(item: HTMLElement, id: string) {
     return label ? [{ label, element }] : [];
   });
   const choices = [...new Set(options.map(({ label }) => label))];
-  const type = fieldType(item, control);
+  const detected = fieldType(item, control);
+  const textDate = detected === 'Short answer' && /^(?:date(?: of birth)?|birth date|dob|जन्म तिथि|जन्मतिथि|જન્મ તારીખ|જન્મતારીખ)(?:\s*\(yyyy-mm-dd\))?[ :*]*$/iu.test(label);
+  const hints = [control.getAttribute('placeholder'),label,...instructions].join(' ').toUpperCase();
+  const formats = [...new Set(hints.match(/\b(?:DD([-/.])MM\1YYYY|YYYY([-/.])MM\2DD|MM([-/.])DD\3YYYY)\b/g) ?? [])];
+  const type = textDate || (detected === 'Short answer' && formats.length) ? 'Date' : detected;
+  const dateFormat = control.matches('input[type=date]') ? 'YYYY-MM-DD' : formats.length === 1 ? formats[0] : undefined;
   const group = item.querySelector<HTMLElement>('select, [role=listbox], [role=radiogroup]');
   const choiceMode = choices.length && !item.querySelector('input[type=text], [role=row]')
     && (!group || enabled(group)) && options.some(({ element }) => enabled(element))
     ? type === 'Checkboxes' ? 'multiple' : 'single'
     : undefined;
-  const input = (['Short answer', 'Paragraph', 'Number'].includes(type)
+  const input = (['Short answer', 'Paragraph', 'Number'].includes(detected)
     || control.matches('input[type=date], input[type=time]'))
     && (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)
     && !control.disabled && !control.readOnly && control.checkVisibility()
@@ -65,8 +70,10 @@ function describeQuestion(item: HTMLElement, id: string) {
     label,
     instructions,
     type,
+    dateFormat,
     required: !!item.querySelector(`${requiredMarker}, [required], [aria-required=true]`),
     choices,
+    optionValues: options.map(({label,element}) => [label, element instanceof HTMLOptionElement ? element.value : element.getAttribute('data-value') || label]),
     selected: [...new Set(options.filter(({ element }) => selected(element)).map(({ label }) => label))],
     choiceMode,
     editable: !!input || !!choiceMode,
