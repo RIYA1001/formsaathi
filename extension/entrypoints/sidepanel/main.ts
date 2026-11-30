@@ -1,6 +1,9 @@
 import { browser } from 'wxt/browser';
 import type { FillResult, FormRequest, Question } from '../../utils/protocol';
 import './style.css';
+import { t, guide } from './locale';
+import { questionText } from './question-text';
+import { createVoice } from './voice';
 
 const language = document.querySelector<HTMLSelectElement>('#language')!;
 const picker = document.querySelector<HTMLSelectElement>('#question')!;
@@ -27,12 +30,70 @@ const api = 'http://127.0.0.1:8000';
 let generation = 0;
 let choiceResolved = true;
 
+const local = questionText(()=>language.value, paintText, message => {
+  document.querySelector('#local-status')!.textContent=t(message);
+});
+const voice = createVoice({
+  question:currentQuestion, localized:local.display,
+  ready:async()=>await local.load(currentQuestion(),questions) || await local.load(currentQuestion(),questions,true),
+  render:renderQuestion,
+  resetAnswer:()=>{ local.reset(); answer.value=''; invalidate(); english.value=''; choiceResolved=false; status.textContent=''; },
+  prepare:(options)=>{
+    invalidate();
+    if(options.length) {
+      const list=choiceOptions.querySelector('select');
+      if(list) list.value=options[0]!;
+      choiceOptions.querySelectorAll<HTMLInputElement>('input').forEach(input=>input.checked=options.includes(input.value));
+      choiceResolved=true;
+      english.value=options.join(', ');
+    } else if(language.value!=='en' && !usesNativeFormat()) {
+      renderQuestion(); translate.click();
+    }
+    renderQuestion();
+  }
+});
+function paintControls() {
+  document.documentElement.lang=language.value;
+  const names=new Intl.DisplayNames([language.value],{type:'language'});
+  for(const option of language.options) option.text=names.of(option.value) ?? option.text;
+  const brand = language.value==='hi' ? 'फ़ॉर्मसाथी' : language.value==='gu' ? 'ફોર્મસાથી' : 'FormSaathi';
+  document.title=brand;
+  document.querySelector('h1')!.textContent=brand;
+  readiness.textContent='';
+  const controls: Record<string,string> = {
+    'label[for=language]':'Answer language','#current-label':'Current question','#answer-label':'Your answer',
+    'label[for=english]':'English answer','legend':'Original options','summary':'Choices','#translate':'Translate to English',
+    '#confirm':'Confirm and fill','#listen span:nth-child(2)':'Listen to question','#speak span:nth-child(2)':'Give Answer',
+    '#replay':'Replay','#accept':'Yes, that’s correct','#guide':guide
+  };
+  for(const [selector,label] of Object.entries(controls)) document.querySelector(selector)!.textContent=t(label);
+}
+function paintText() {
+  for(const option of picker.options){
+    const q=questions.find(item=>item.id===option.value);
+    if(q) option.text=(option.index+1)+'. '+local.display(q.label);
+  }
+  const q=currentQuestion();
+  document.querySelector('#question-title')!.textContent=q ? local.display(q.label) : '';
+  choiceOptions.querySelector('select')?.setAttribute('aria-label',t('Your answer'));
+  choiceOptions.querySelectorAll('option').forEach((o,i)=>o.text=i ? i+'. '+local.display(o.value) : t('Choose an option'));
+  choiceOptions.querySelectorAll('label').forEach((row,i)=>{
+    const input=row.querySelector('input')!;
+    row.lastChild!.textContent=(i+1)+'. '+local.display(input.value);
+  });
+  instructions.replaceChildren(...textItems('p',(q?.instructions ?? []).map(local.display)));
+  choiceList.replaceChildren(...textItems('li',(q?.choices ?? []).map((v,i)=>(i+1)+'. '+local.display(v))));
+}
+function resetContext() {
+  local.reset(); voice.reset();
+  document.querySelector('#local-status')!.textContent='';
+}
 function matchOriginalOption() {
   const question = currentQuestion();
   if (!question?.choiceMode) return;
   const normalize = (value: string) => value.trim().toLocaleLowerCase().replace(/\s+/g, ' ');
   const candidate = normalize(english.value || answer.value);
-  const matches = question.choices.filter((option) => normalize(option) === candidate);
+  const matches = question.choices.filter((option) => [option,local.display(option)].some(label=>normalize(label)===candidate));
   const matched = matches.length === 1 ? matches[0] : undefined;
   const list = choiceOptions.querySelector('select');
   if (list) list.value = matched ?? '';
@@ -40,10 +101,11 @@ function matchOriginalOption() {
     input.checked = input.value === matched;
   }
   choiceResolved = !!matched;
-  status.textContent = matched ? 'Review the selected option.' : 'Choose the intended option on the panel.';
+  status.textContent = matched ? t('Review the selected option.') : t('Choose the intended option on the panel.');
 }
 
 choiceOptions.addEventListener('change', () => {
+  if(voice.reviewing()) { voice.selectOptions([...choiceOptions.querySelectorAll<HTMLOptionElement|HTMLInputElement>('input:checked,option:checked')].map(e=>e.value).filter(Boolean)); }
   generation++;
   pending?.abort();
   pending = undefined;
@@ -70,15 +132,17 @@ async function checkService() {
     const response = await fetch(api + '/ready', { signal: AbortSignal.timeout(5000), cache: 'no-store' });
     if (!response.ok) throw Error();
     const state = await response.json();
-    readiness.textContent = state.ready ? 'Translation ready' : 'Translation unavailable. ' + state.message;
+    readiness.textContent = state.ready ? t('Translation ready') : t('Translation unavailable. Start Compose or enter English manually.');
   } catch {
-    readiness.textContent = 'Translation unavailable. Start docker compose up or enter English manually.';
+    readiness.textContent = t('Translation unavailable. Start Compose or enter English manually.');
   }
 }
 void checkService();
 window.setInterval(checkService, 10000);
 
 answer.addEventListener('input', () => {
+  voice.edited();
+  if(voice.reviewing()) {english.value='';renderQuestion();return;}
   invalidate();
   status.textContent = '';
   matchOriginalOption();
@@ -94,13 +158,13 @@ english.addEventListener('input', () => {
 });
 translate.addEventListener('click', async () => {
   const question = currentQuestion();
-  if (!question?.editable || !answer.value.trim() || pending) return;
+  if (voice.blocked() || !question?.editable || !answer.value.trim() || pending) return;
   const version = ++generation;
   const controller = new AbortController();
   pending = controller;
   const timeout = window.setTimeout(() => controller.abort(), 305000);
   renderQuestion();
-  status.textContent = 'Preparing English answer?';
+  status.textContent = t('Preparing English answer…');
   try {
     const response = await fetch(api + '/translate', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
@@ -112,11 +176,11 @@ translate.addEventListener('click', async () => {
       throw Error(typeof data.detail === 'string' ? data.detail : 'Check the translation service.');
     if (generation !== version) return;
     english.value = data.english;
-    status.textContent = 'Review the English answer before filling.';
+    status.textContent = t('Review the English answer before filling.');
     matchOriginalOption();
   } catch (error) {
     if (generation === version) status.textContent =
-      'Translation failed. Enter English manually or retry. ' + (error instanceof Error ? error.message : '');
+      t('Translation failed. Enter English manually or retry.');
   } finally {
     window.clearTimeout(timeout);
     if (generation === version) { pending = undefined; renderQuestion(); }
@@ -137,7 +201,7 @@ function textItems(tag: 'p' | 'li', values: string[]) {
 
 function renderQuestion() {
   const question = currentQuestion();
-  details.textContent = question ? [question.type, question.required ? 'Required' : 'Optional'].join(' · ') : '';
+  details.textContent = question ? [t(question.type), t(question.required ? 'Required' : 'Optional')].join(' · ') : '';
   instructions.replaceChildren(...textItems('p', question?.instructions ?? []));
   const choiceMode = question?.choiceMode;
   choices.hidden = !question?.choices.length || !!choiceMode;
@@ -171,7 +235,11 @@ function renderQuestion() {
   document.querySelector<HTMLElement>('#review')!.hidden = !textReview && !(choiceMode && answer.value.trim());
   translate.hidden = language.value === 'en' || usesNativeFormat();
   translate.disabled = !!pending || !answer.value.trim();
-  confirm.disabled = !question?.editable || filling || !!pending || (!!choiceMode && !choiceResolved) || (textReview && !english.value.trim());
+  english.disabled=voice.blocked();
+  translate.disabled ||= voice.blocked();
+  voice.renderInputButton();
+  paintText();
+  confirm.disabled = voice.blocked() || !question?.editable || filling || !!pending || (!!choiceMode && !choiceResolved) || (textReview && !english.value.trim());
 }
 
 function selectQuestions(next: Question[], emptyMessage: string) {
@@ -181,13 +249,15 @@ function selectQuestions(next: Question[], emptyMessage: string) {
   picker.disabled = !next.length;
   if (next.some(({ id }) => id === before)) picker.value = before;
   if (picker.value !== before || !picker.value) {
+    resetContext();
     choiceResolved = true;
     answer.value = '';
     invalidate();
     choices.open = false;
-    status.textContent = currentQuestion()?.editable ? '' : 'Answer this question directly in Google Forms.';
+    status.textContent = currentQuestion()?.editable ? '' : t('Answer this question directly in Google Forms.');
   }
-  if (!next.length) status.textContent = emptyMessage;
+  if (!next.length) status.textContent = t(emptyMessage);
+  void local.load(currentQuestion(),questions);
   renderQuestion();
 }
 
@@ -211,11 +281,13 @@ async function refresh() {
 }
 
 picker.addEventListener('change', () => {
+  resetContext();
+  void local.load(currentQuestion(),questions);
   choiceResolved = true;
   answer.value = '';
   invalidate();
   choices.open = false;
-  status.textContent = currentQuestion()?.editable ? '' : 'Answer this question directly in Google Forms.';
+  status.textContent = currentQuestion()?.editable ? '' : t('Answer this question directly in Google Forms.');
   renderQuestion();
 });
 
@@ -238,9 +310,9 @@ document.querySelector<HTMLFormElement>('#answer-form')!.addEventListener('submi
     if (version !== generation || tab?.id !== tabId || !isCurrent()) return;
     const request: FormRequest = { type: 'formsaathi:fill', questionId: question.id, answer: value };
     const result: FillResult = await browser.tabs.sendMessage(tabId, request);
-    if (isCurrent()) status.textContent = result.ok ? `Filled ${question.label}.` : result.error;
+    if (isCurrent()) status.textContent = result.ok ? t('Filled')+' '+local.display(question.label) : t('Check the selected field and try again.');
   } catch {
-    if (isCurrent()) status.textContent = 'The form changed. Select the question and try again.';
+    if (isCurrent()) status.textContent = t('Check the selected field and try again.');
   } finally {
     filling = false;
     renderQuestion();
@@ -248,7 +320,14 @@ document.querySelector<HTMLFormElement>('#answer-form')!.addEventListener('submi
 });
 
 language.value = localStorage.getItem('formsaathi-language') ?? 'en';
+paintControls();
+void checkService();
 language.addEventListener('change', () => {
+  if(voice.blocked()) answer.value='';
+  resetContext();
+  paintControls();
+  void checkService();
+  void local.load(currentQuestion(),questions);
   localStorage.setItem('formsaathi-language', language.value);
   invalidate();
   status.textContent = '';
@@ -256,7 +335,9 @@ language.addEventListener('change', () => {
   renderQuestion();
 });
 
-browser.tabs.onActivated.addListener(() => {
+const panelWindow = browser.windows.getCurrent();
+browser.tabs.onActivated.addListener(async ({windowId}) => {
+  if (windowId !== (await panelWindow).id) return;
   activeTabId = undefined;
   selectQuestions([], 'Looking for questions…');
   void refresh();

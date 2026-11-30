@@ -12,7 +12,7 @@ docker compose run --rm --no-deps extension
 Get-Item .\build\chrome\manifest.json
 ```
 
-The extension container exits after copying the build. In desktop Chrome open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select **build\chrome** inside this checkout (on this computer, `C:\Users\Asus VivoBook\Desktop\formsaathi\build\chrome`). After rebuilding, click **Reload** on FormSaathi and refresh open forms.
+The extension container exits after copying the build. In desktop Chrome open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select **build\chrome** inside this checkout (on this computer, `C:\Users\Desktop\formsaathi\build\chrome`). After rebuilding, click **Reload** on FormSaathi and refresh open forms.
 
 For Docker Engine installed inside Ubuntu WSL, run the same Docker commands from this project directory in Ubuntu, or prefix each Docker command in PowerShell with `wsl -d Ubuntu --`. The host build folder is the same. If Ubuntu reports that docker-credential-desktop.exe is missing, open Ubuntu from PowerShell with `wsl -d Ubuntu` in the repository root and run:
 
@@ -51,3 +51,18 @@ npm.cmd run compile
 npm.cmd run build
 npm.cmd run dev
 ```
+
+
+## Built-in voice
+
+With Compose running, install the multilingual speech model once into its named volume:
+
+```powershell
+wsl -d Ubuntu -- docker compose exec api python voice.py
+```
+
+For Docker Desktop, omit `wsl -d Ubuntu --`. Reload the exported extension in Chrome. Select English, Hindi or Gujarati. The panel translates form text with the local Ollama model and numbers the original options. Listen reads the current question, instructions, required status and choices. A matching local Chrome voice handles playback when available, with eSpeak NG in the API container as fallback.
+
+Select Give Answer to request microphone access in the side panel. If Chrome grants access, select Speak, say your answer, and select Done. After local transcription finishes, select Review to see and hear the recognized answer. Edit it, select Speak again, or accept it to prepare the English value. Confirm and fill writes the reviewed value to the selected field. If Chrome suppresses or denies the prompt, retry in the panel or type your answer. Chrome controls microphone permission.
+
+After source changes, run `docker compose up --build` and reload the unpacked extension in Chrome. The exporter replaces the contents of `build/chrome`; reserve this folder for generated files.

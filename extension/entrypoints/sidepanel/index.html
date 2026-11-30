@@ -15,10 +15,18 @@
         <option value="gu">ગુજરાતી</option>
       </select>
 
-      <p id="ready" role="status">Checking translation service?</p>
+      <p id="guide"></p><p id="ready" role="status">Checking translation service?</p>
       <section aria-labelledby="current-label">
         <label id="current-label" for="question">Current question</label>
         <select id="question" disabled></select>
+        <h2 id="question-title"></h2>
+        <div id="voice-tools">
+          <button id="listen" type="button"><span aria-hidden="true">🔊</span> <span></span><i class="bars" aria-hidden="true">▂▅▇</i></button>
+          <button id="speak" type="button"><span class="mic" aria-hidden="true">🎙</span> <span></span></button>
+          <button id="replay" disabled type="button">Replay</button>
+          <p id="voice-status" role="status"></p>
+        </div>
+        <p id="local-status" role="status"></p>
         <p id="details"></p>
         <div id="instructions"></div>
         <details id="choices" hidden>
@@ -34,6 +42,9 @@
         </fieldset>
         <label id="answer-label" for="answer">Your answer</label>
         <textarea id="answer" rows="4" dir="auto" disabled></textarea>
+        <div id="heard-actions" hidden>
+          <button id="accept" type="button"></button>
+        </div>
         <div id="review" hidden>
           <button id="translate" type="button">Translate to English</button>
           <label for="english">English answer</label>

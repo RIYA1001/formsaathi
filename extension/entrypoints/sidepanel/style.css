@@ -40,3 +40,48 @@ fieldset { border: 1px solid #a8b9b0; border-radius: 6px; padding: 8px 10px; }
 legend { font-weight: 650; }
 #choice-options label { display: flex; gap: 8px; align-items: baseline; font-weight: 400; }
 #choice-options input { flex: none; }
+
+#voice-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+#voice-tools button {margin:0;min-height:42px}
+#voice-status {grid-column:1 / -1}
+#voice-tools .bars {display:none}
+#voice-tools[data-state=speaking] .bars {display:inline-block;animation:voice-bars .48s alternate infinite}
+#voice-tools[data-state=listening] .mic {display:inline-block;border-radius:50%;outline:2px solid currentColor;animation:mic-pulse 1s infinite}
+#voice-tools[data-state=transcribing] #voice-status::before {content:'◌ ';display:inline-block;animation:processing 1.4s linear infinite}
+@keyframes voice-bars {from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@keyframes mic-pulse {50%{outline-offset:4px}}
+@keyframes processing {to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){#voice-tools * ,#voice-tools *::before {animation:none!important}}
+#question-title {font-size:1.05rem;overflow-wrap:anywhere}
+
+:root {font-size:16px;line-height:1.6;background:#f1f6f2}
+main {padding:clamp(12px,4vw,24px);max-width:38rem}
+h1 {font-size:1.8rem;letter-spacing:-.025em;color:#154f41}
+section,form {background:white;border:1px solid #cbdcd2;border-radius:14px;padding:clamp(12px,3vw,20px)}
+#guide {border-inline-start:4px solid #34816a;padding:8px 12px;background:#e5f2eb}
+#question-title {font-size:1.28rem;line-height:1.5}
+select,textarea,button {min-width:0;border-radius:8px}
+#voice-tools button {min-height:48px;white-space:normal;overflow-wrap:anywhere}
+#listen,#replay {background:#eef6f1;color:#174d40}
+#voice-tools[data-state=listening] #speak {background:#963a28}
+#voice-tools[data-state=speaking] #listen {background:#175c74;color:white}
+#voice-status:not(:empty) {font-weight:650;background:#edf4ef;border-radius:8px;padding:8px}
+#heard-actions {display:grid;gap:6px}
+#review label {margin-top:14px}
+
+:root {background:#f3f5fb;color:#222b40}
+h1 {color:#263858}
+section,form {border-color:#d6deed}
+#guide {background:#e9edff;border-color:#566bbb}
+select,textarea {border-color:#8695b0}
+#listen,#replay {background:#e7edfa;color:#263b64;border-color:#8293bc}
+#voice-status:not(:empty) {background:#edf1fb;color:#283958}
+#voice-tools[data-state=listening] #speak {background:#a23453}
+#speak[data-action=recording] {background:#176047;color:#fff;border-color:#176047;font-size:1.05rem}
+#voice-tools[data-state=listening] #voice-status {background:#fbeaf0;color:#7e2340}
+#voice-tools[data-state=speaking] #listen {background:#3955a4}
+#voice-tools[data-state=transcribing] #voice-status {background:#fff1d8;color:#694300}
+#answer[data-voice-state=transcribing] {animation:transcript-wait 1.2s ease-in-out infinite alternate}
+@keyframes transcript-wait {to {border-color:#a46500;box-shadow:inset 0 0 0 2px #f0ca76}}
+:focus-visible {outline-color:#3d53a2}
+@media(prefers-reduced-motion:reduce){#answer[data-voice-state=transcribing]{animation:none;border-color:#a46500}}
