@@ -1,89 +1,90 @@
 # FormSaathi
 
-FormSaathi discovers the visible questions on the current Google Forms respondent page. Desktop Chrome runs the extension. Compose builds its unpacked files and starts the translation API and Ollama. The first build needs internet access for images and dependencies. Inference runs locally.
+**FormSaathi is a voice-assisted Chrome extension for filling Google Forms.** It opens beside an existing form, helps applicants understand questions in English, Hindi, or Gujarati, and lets them speak or type an answer. Applicants review each answer before FormSaathi fills the selected field. FormSaathi never submits the form.
 
-## Windows setup
+The extension discovers questions from the Google Forms respondent page currently open in Chrome. It does not depend on a particular form.
 
-From the repository root in PowerShell with Docker Desktop running in Linux container mode:
+## Before you start
+
+You need Git, desktop Google Chrome, and Docker Desktop running Linux containers (or Docker Engine with Docker Compose).
+
+**Disk space:** Allow **9 GB or more** for Docker images, local models, and build cache. The first build and model downloads need internet access. Models are downloaded separately and are not included in GitHub.
+
+No `.env` file or API key is required to open the demonstration screen.
+
+## 1. Clone and set up FormSaathi
+
+From a terminal:
+
+```sh
+git clone https://github.com/RIYA1001/formsaathi.git
+cd formsaathi
+docker compose up -d --build
+```
+
+Docker Compose reads the repository’s `compose.yaml` automatically. Open [http://localhost:3000/](http://localhost:3000/) to see the FormSaathi walkthrough. This screen uses a sample question; the Chrome extension works with Google Forms.
+
+To enable voice and translation, keep Docker running and open another terminal in the cloned `formsaathi` directory. Run these commands and wait for each to finish:
+
+```sh
+# English, Hindi, and Gujarati speech recognition
+docker compose exec api python voice.py
+
+# Gujarati read-aloud dependencies and model
+docker compose exec api python -m pip install --no-cache-dir huggingface_hub==0.34.4 numpy==2.2.6 onnxruntime==1.22.1
+docker compose exec api python setup_gujarati.py
+
+# Hindi/Gujarati question localization and answer translation
+docker compose exec ollama ollama pull translategemma:4b
+```
+
+The Gujarati package installation applies to the current API container. Repeat that installation if you rebuild or recreate the API container. Downloaded models are kept in Docker volumes. CPU translation can take time, especially on the first request. These features use local models and require no paid API.
+
+## 2. Generate and add the Chrome extension
+
+The Docker command generates **`build/chrome` on your computer**. This folder is ignored by Git, so it does not appear on GitHub. The `extension` container exits after exporting the files; exit code **0** is expected.
+
+Confirm that `build/chrome/manifest.json` exists. In Windows PowerShell:
 
 ```powershell
-docker compose up -d --build
-docker compose run --rm --no-deps extension
 Get-Item .\build\chrome\manifest.json
 ```
 
-The extension container exits after copying the build. In desktop Chrome open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select **build\chrome** inside this checkout (on this computer, `C:\Users\Desktop\formsaathi\build\chrome`). After rebuilding, click **Reload** on FormSaathi and refresh open forms.
+If the file was not generated, run this once from the repository directory:
 
-For Docker Engine installed inside Ubuntu WSL, run the same Docker commands from this project directory in Ubuntu, or prefix each Docker command in PowerShell with `wsl -d Ubuntu --`. The host build folder is the same. If Ubuntu reports that docker-credential-desktop.exe is missing, open Ubuntu from PowerShell with `wsl -d Ubuntu` in the repository root and run:
-
-```bash
-export DOCKER_CONFIG="$(mktemp -d)"
-docker compose up -d --build
+```sh
 docker compose run --rm --no-deps extension
-docker compose exec ollama ollama pull translategemma:4b
 ```
 
-This gives the current shell an empty client configuration for anonymous downloads. Keep the Ubuntu shell open while using the panel. To keep Compose attached from PowerShell after setup, run `wsl -d Ubuntu -- docker compose up` and leave that terminal running. The first CPU translation can take several minutes.
+Add FormSaathi to Chrome:
 
-Install the model once into the named volume:
+1. Open `chrome://extensions` in desktop Chrome.
+2. Turn on **Developer mode**.
+3. Click **Load unpacked**.
+4. Select the generated **`build/chrome`** folder containing `manifest.json`.
+5. Open a Google Forms respondent page. Click FormSaathi in Chrome’s Extensions menu to open its side panel. Refresh the form tab if it was already open.
 
-```powershell
-docker compose exec ollama ollama pull translategemma:4b
-Invoke-RestMethod http://127.0.0.1:8000/ready
-```
+Keep Docker running while using the extension. Chrome and Docker must run on the **same computer** because the extension connects to the local API at `127.0.0.1:8000`.
 
-Plain `docker compose up` also builds missing images and runs all services in the foreground. No .env file or API key is needed. The API listens on host loopback. Ollama is reachable inside Compose. Stop services with `docker compose down` to keep the model.
+## 3. Test on a Google Form
 
-## Test in Chrome
+Use any supported Google Forms respondent page. If you do not have one, use this [sample Google Form](https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform). Enter dummy details and leave the form unsubmitted.
 
-1. Open a respondent link and open FormSaathi from Extensions. Select a text question and an answer language. Type, paste, or dictate with Wispr into **Your answer**.
-2. English appears immediately in **English answer**. For Hindi or Gujarati click **Translate to English**, review spelling and digits, and edit the suggestion. You can always type the English answer yourself.
-3. Click **Confirm and fill** and check the selected field. Choice questions use the form's original options. Complete uploads and unsupported composite controls on the form.
-4. Start another translation and switch questions or tabs. The old suggestion should disappear. Try a second form. Leave test forms unsubmitted.
-5. Run `docker compose stop api` and repeat with manual English. Restore the API with `docker compose start api`.
+1. Choose English, Hindi, or Gujarati in the FormSaathi side panel.
+2. Select a discovered question. Read it or choose **Listen to question**.
+3. Type an answer, or use **Give Answer → Speak → Done → Review** to record and check a spoken answer.
+4. Correct the transcript if needed. Review the prepared English value or matched option.
+5. Choose **Confirm and fill**, then check the field on the original Google Form.
 
-For extension development:
+Translated questions appear inside FormSaathi; the original Google Forms page is not rewritten. Check names, dates, numbers, and choices before filling. The applicant decides whether to submit.
 
-```powershell
-cd extension
-npm.cmd ci
-npm.cmd run compile
-npm.cmd run build
-npm.cmd run dev
-```
+## Check and stop services
 
+Run `docker compose ps` to see the services. These addresses report model status:
 
-## Built-in voice
+- [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) — API and speech-recognition model file.
+- [http://127.0.0.1:8000/ready](http://127.0.0.1:8000/ready) — translation-model availability.
 
-With Compose running, install the multilingual speech model once into its named volume:
+Test Gujarati/Hindi/English playback with **Listen to question** in Chrome. After rebuilding the extension, click **Reload** for FormSaathi at `chrome://extensions` and refresh the form tab.
 
-```powershell
-wsl -d Ubuntu -- docker compose exec api python voice.py
-```
-
-For Docker Desktop, omit `wsl -d Ubuntu --`. Reload the exported extension in Chrome. Select English, Hindi or Gujarati. The panel translates form text with the local Ollama model and numbers the original options. Listen reads the current question, instructions, required status and choices. A matching local Chrome voice handles playback when available, with eSpeak NG in the API container as fallback.
-
-Select Give Answer to request microphone access in the side panel. If Chrome grants access, select Speak, say your answer, and select Done. After local transcription finishes, select Review to see and hear the recognized answer. Edit it, select Speak again, or accept it to prepare the English value. Confirm and fill writes the reviewed value to the selected field. If Chrome suppresses or denies the prompt, retry in the panel or type your answer. Chrome controls microphone permission.
-
-After source changes, run `docker compose up --build` and reload the unpacked extension in Chrome. The exporter replaces the contents of `build/chrome`; reserve this folder for generated files.
-## Judging prototype
-
-From the repository root run `docker compose up --build`, then open
-`http://localhost:3000`. No .env file, keys, or model downloads are required
-to open the screen and type, review, and confirm a manual English answer.
-The prototype question demonstrates the flow; the Chrome extension remains
-the product for dynamically discovered Google Forms.
-
-Install local models separately when voice and translation are wanted:
-
-```powershell
-docker compose exec api python voice.py
-docker compose exec api python setup_gujarati.py
-docker compose exec ollama ollama pull translategemma:4b
-```
-
-Gujarati audio uses Indic Tiny TTS Gujarati (CC-BY-4.0, sulabhkatiyar,
-trained from AI4Bharat Rasa). Model source and license:
-https://huggingface.co/sulabhkatiyar/indic-tiny-tts-gujarati
-Keep Docker/WSL running while using the local services.
-
+Use `docker compose stop` to pause the current containers and `docker compose start` to use them again. Downloaded models remain in Docker volumes.
