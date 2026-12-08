@@ -90,10 +90,13 @@ Test Gujarati/Hindi/English playback with **Listen to question** in Chrome. Afte
 Use `docker compose stop` to pause the current containers and `docker compose start` to use them again. Downloaded models remain in Docker volumes.
 
 
+---
+
+
 ## Copyright & Usage
 
 Copyright © 2026 Riya Kushwaha. All rights reserved.
-Test Gujarati/Hindi/English playback with **Listen to question** in Chrome. After rebuilding the extension, click **Reload** for FormSaathi at `chrome://extensions` and refresh the form tab.
+
 This repository is publicly available for viewing and forking on GitHub. However, public availability does not grant permission to use, copy, modify, distribute, reproduce, or incorporate any part of this project's source code into other projects without prior written permission from the copyright owner.
 
 Cloning or forking this repository does not grant any additional rights to use its contents outside the scope permitted by GitHub's Terms of Service.
