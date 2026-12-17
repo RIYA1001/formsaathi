@@ -3,6 +3,9 @@ import { Readable } from 'node:stream';
 import { readFile } from 'node:fs/promises';
 import api from './api/forms.mjs';
 import speech from './api/speech.mjs';
+import language from './api/language.mjs';
+
+const routes=new Map([['/api/forms',api],['/api/speech',speech],['/api/language',language]]);
 
 const files = new Map([
   ['/', ['index.html','text/html']], ['/index.html',['index.html','text/html']],
@@ -13,14 +16,14 @@ const port = Number(process.env.PORT || 3000);
 http.createServer(async (req,res) => {
   try {
     const path = new URL(req.url,'http://localhost').pathname;
-    if (path === '/api/forms' || path === '/api/speech') {
+    if (routes.has(path)) {
       const controller = new AbortController();
       res.on('close',()=>controller.abort());
-      const request = new Request('http://'+req.headers.host+path,{
+      const request = new Request(new URL(req.url,'http://'+req.headers.host),{
         method:req.method,headers:req.headers,signal:controller.signal,
         ...(req.method === 'POST' ? {body:Readable.toWeb(req),duplex:'half'} : {})
       });
-      const response = await (path==='/api/forms'?api:speech).fetch(request);
+      const response = await routes.get(path).fetch(request);
       res.writeHead(response.status,Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
     } else if (req.method === 'GET' && files.has(path)) {

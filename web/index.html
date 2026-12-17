@@ -24,6 +24,12 @@
     <ol class="steps"><li data-i18n="step1"></li><li data-i18n="step2"></li><li data-i18n="step3"></li><li data-i18n="step4"></li></ol>
     <div class="note"><p data-i18n="privacy"></p><p data-i18n="restricted"></p></div>
   </dialog>
+  <dialog id="google-viewer" class="google-viewer" aria-labelledby="viewer-title">
+    <div class="split"><h2 id="viewer-title" data-i18n="openGoogle"></h2><button id="close-viewer" class="secondary" data-i18n="close"></button></div>
+    <p data-i18n="embedHelp"></p>
+    <div class="actions"><a id="google-signin" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a><button id="refresh-viewer" class="secondary" data-i18n="reloadPreview"></button></div>
+    <iframe id="google-frame" title="Google Forms" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+  </dialog>
   <main>
     <section id="onboard" class="hero">
       <div class="intro"><h1 data-i18n="headline">Complete forms in your own words.</h1><p data-i18n="intro"></p></div>
@@ -33,37 +39,38 @@
           <input id="url" type="url" required value="https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform">
           <div class="actions"><button id="load" data-i18n="load">Load form</button><button type="button" id="cancel" class="secondary" data-i18n="cancel" hidden>Cancel loading</button></div>
         </form>
-        <div id="handoff" class="note" hidden><h3 data-i18n="handoffTitle"></h3><p data-i18n="restricted"></p><a id="handoff-link" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a><p data-i18n="extensionTip"></p></div>
+        <div id="handoff" class="note" hidden><h3 data-i18n="handoffTitle"></h3><p data-i18n="restricted"></p><div class="actions"><button id="open-preview" data-i18n="previewGoogle" hidden></button><a id="handoff-link" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a></div></div>
       </div>
     </section>
-    <p id="status" role="status" aria-live="polite"></p>
+    <p id="load-status" class="status" role="status" aria-live="polite"></p>
     <section id="workspace" hidden>
-      <div class="workspace-bar"><div><p id="progress-label"></p><progress id="progress" aria-labelledby="progress-label"></progress></div>
-        <a id="original-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a></div>
-      <p id="warning" class="warning"></p>
       <div class="comparison">
         <section class="card original-panel" aria-labelledby="original-heading">
           <p id="original-heading" class="eyebrow" data-i18n="originalForm"></p>
           <div id="source-copy"><h2 id="title"></h2><p id="description" class="form-copy"></p>
+          <a id="original-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a>
           <div class="divider"></div><p id="source-section" class="form-copy"></p><h3 id="source-question"></h3>
           <p id="source-instructions" class="form-copy"></p><ol id="source-options"></ol></div>
         </section>
         <section class="card assisted-panel" aria-labelledby="assisted-heading">
-          <p id="assisted-heading" class="eyebrow" data-i18n="assistedForm"></p>
+          <header class="assisted-head"><p id="assisted-heading" class="eyebrow" data-i18n="assistedForm"></p><button id="localize" class="secondary" data-i18n="translateForm"></button></header>
           <div id="localized-copy"><h2 id="localized-title"></h2><p id="localized-description" class="form-copy"></p>
+          <div class="step-picker"><label for="question-picker" data-i18n="questions"></label><nav id="navigator"></nav><p id="progress-label" class="field-meta"></p><progress id="progress" aria-labelledby="progress-label"></progress></div>
+          <p id="warning" class="warning"></p>
           <div class="divider"></div><p id="section" class="form-copy"></p>
-          <h3 id="question" tabindex="-1"></h3><p id="required" class="field-meta"></p><p id="instructions" class="form-copy"></p><ol id="localized-options"></ol></div>
+          <h3 id="question" tabindex="-1"></h3><p id="required" class="field-meta"></p><p id="instructions" class="form-copy"></p><ol id="localized-options" hidden></ol></div>
           <p id="localized" class="field-meta"></p><p id="support" class="field-meta"></p>
-          <div class="actions"><button id="listen" class="secondary" data-i18n="listen"></button><button id="speak" class="secondary" data-i18n="speak"></button><button id="localize" class="secondary" data-i18n="translateForm"></button></div>
+          <div class="actions"><button id="listen" class="secondary" data-i18n="listen"></button><button id="speak" class="secondary" data-i18n="speak"></button><button id="local-record" class="secondary" data-i18n="localRecord" aria-describedby="local-audio-hint" hidden></button></div>
+          <p id="local-audio-hint" class="field-meta" data-i18n="localAudioHint" hidden></p>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
           <label for="original" data-i18n="transcript"></label><textarea id="original" rows="3" maxlength="8000"></textarea>
           <button id="prepare" class="secondary" data-i18n="prepare"></button>
           <label id="english-label" for="english" data-i18n="englishAnswer"></label><div id="answer"></div>
-          <div class="actions"><button id="accept" data-i18n="accept"></button><button id="back" class="secondary" data-i18n="back"></button><button id="next" class="secondary" data-i18n="next"></button></div>
+          <footer class="form-actions"><button id="accept" data-i18n="accept"></button><div class="actions"><button id="back" class="secondary" data-i18n="back"></button><button id="next" class="secondary" data-i18n="next"></button><button id="review" class="secondary" data-i18n="review"></button></div></footer>
         </section>
       </div>
-      <div class="navigator-bar card"><label for="question-picker" data-i18n="questions"></label><nav id="navigator"></nav><button id="review" data-i18n="review"></button></div>
     </section>
-    <section id="review-page" class="card" hidden><h1 data-i18n="reviewTitle"></h1><div id="summary"></div>
+    <section id="review-page" class="card" hidden><h1 data-i18n="reviewTitle"></h1><p id="review-status" class="status" role="status"></p><div id="summary"></div>
       <label><input id="consent" type="checkbox"> <span data-i18n="consent"></span></label>
       <button id="submit" data-i18n="submit" disabled></button><button id="edit" class="secondary" data-i18n="edit"></button>
     </section>

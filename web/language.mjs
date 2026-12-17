@@ -1,6 +1,25 @@
 export const languageCodes = { en:'en-IN', hi:'hi-IN', gu:'gu-IN', es:'es-ES', fr:'fr-FR' };
 export const speechRecognition = scope => scope.SpeechRecognition || scope.webkitSpeechRecognition;
 
+export function questionReadout(question, language, lookup) {
+  const text = value => lookup(value) || value;
+  const numbering = new Intl.NumberFormat(language);
+  return [
+    text(question.label),
+    ...(question.instructions ? [text(question.instructions)] : []),
+    ...question.options.map((option,index)=>numbering.format(index+1)+'. '+text(option))
+  ];
+}
+
+export async function languageService(action, language, body, signal) {
+  const response=await fetch('/api/language?'+new URLSearchParams({action,language}),{
+    method:'POST', body:body instanceof Blob?body:JSON.stringify(body),
+    headers:{'Content-Type':body instanceof Blob?body.type:'application/json'},signal
+  });
+  if(!response.ok)throw Error('Language service unavailable');
+  return response;
+}
+
 // Provider contract: translate(text, sourceLanguage, targetLanguage, {signal}).
 export function browserTranslation(scope = globalThis) {
   return {
@@ -60,8 +79,37 @@ export function latinSuggestion(text) {
   });
 }
 
+const international = {
+  'student scholarship application form':['Solicitud de beca estudiantil','Demande de bourse étudiante'],
+  'apply for financial assistance to support your education.':['Solicita ayuda económica para tus estudios.','Demandez une aide financière pour vos études.'],
+  'this is a demonstration prototype for formsaathi, not an official government of india form. please use fictional information only.':['Este es un prototipo de demostración de FormSaathi, no un formulario oficial del Gobierno de la India. Usa solo datos ficticios.','Ceci est un prototype de démonstration de FormSaathi, pas un formulaire officiel du gouvernement indien. Utilisez uniquement des données fictives.'],
+  "applicant's full name":['Nombre completo del solicitante','Nom complet du demandeur'],
+  "father's / guardian's name":['Nombre del padre o tutor','Nom du père ou du tuteur'],
+  'date of birth':['Fecha de nacimiento','Date de naissance'],
+  'gender':['Género','Genre'], 'male':['Masculino','Masculin'], 'female':['Femenino','Féminin'],
+  'other':['Otro','Autre'], 'prefer not to say':['Prefiero no responder','Je préfère ne pas répondre'],
+  'residential address':['Dirección de residencia','Adresse de résidence'],
+  'state of residence':['Estado de residencia','État de résidence'],
+  "father's / guardian's occupation":['Profesión del padre o tutor','Profession du père ou du tuteur'],
+  'annual family income (₹)':['Ingresos familiares anuales (₹)','Revenu familial annuel (₹)'],
+  'enter the total yearly family income.':['Indica los ingresos anuales totales de la familia.','Indiquez le revenu annuel total du foyer.'],
+  'social category':['Categoría social','Catégorie sociale'],
+  'do you have a valid caste certificate?':['¿Tienes un certificado de casta válido?','Avez-vous un certificat de caste valide ?'],
+  'yes':['Sí','Oui'], 'no':['No','Non'], 'not applicable':['No aplicable','Sans objet'],
+  'current educational qualification':['Nivel de estudios actual','Niveau d’études actuel'],
+  'available supporting documents':['Documentos justificativos disponibles','Pièces justificatives disponibles'],
+  'identity proof':['Documento de identidad','Justificatif d’identité'],
+  'income certificate':['Certificado de ingresos','Attestation de revenus'],
+  'caste certificate':['Certificado de casta','Certificat de caste'],
+  'previous year marksheet':['Boletín de notas del año anterior','Relevé de notes de l’année précédente'],
+  'bonafide certificate':['Certificado de matrícula','Certificat de scolarité'],
+  'domicile certificate':['Certificado de domicilio','Attestation de domicile']
+};
+
 export function knownTerm(text, locale) {
   if (locale === 'en') return text;
+  const key = text.toLowerCase().replace(/[’‘]/g,"'").trim();
+  if (locale === 'es' || locale === 'fr') return international[key]?.[locale==='es'?0:1];
   if (locale !== 'hi' && locale !== 'gu') return undefined;
   const terms = {
     'date of birth':['जन्म तिथि','જન્મતારીખ'], 'gender':['लिंग','લિંગ'],
@@ -110,7 +158,6 @@ export function knownTerm(text, locale) {
     'obc':['अन्य पिछड़ा वर्ग (OBC)','અન્ય પછાત વર્ગ (OBC)'],
     'sc':['अनुसूचित जाति (SC)','અનુસૂચિત જાતિ (SC)'],'st':['अनुसूचित जनजाति (ST)','અનુસૂચિત જનજાતિ (ST)']
   };
-  const key = text.toLowerCase().replace(/[’‘]/g,"'").trim();
   const i = locale === 'hi' ? 0 : 1;
   if (key === "applicant's full name") return ['आवेदक का पूरा नाम','અરજદારનું પૂરું નામ'][i];
   return terms[key]?.[i];
