@@ -1,0 +1,12 @@
+# Web troubleshooting
+
+- If the link is rejected, use the public respondent link ending in
+  \`/viewform\` with a \`/forms/d/e/\` path. Private forms and edit URLs do not work.
+- If loading fails, open the original form and check that it accepts
+  responses without sign-in. Retry loading from FormSaathi.
+- If Speak fails, use Chrome on HTTPS or localhost, check microphone
+  permissions, or type. If Listen has no matching voice, read the text instead.
+- If translation is unavailable, keep the original answer and enter the
+  English value or preferred Latin spelling yourself.
+- If submission is blocked by a field or section, use the original Google Form.
+  An unconfirmed delivery may already have reached Google. Check before retrying.

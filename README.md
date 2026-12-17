@@ -1,5 +1,14 @@
 # FormSaathi
 
+## Web application
+
+The web application loads public Google Forms dynamically. It runs without Docker
+or the extension's model services. See [web installation](docs/web-installation.md),
+[web usage](docs/using-formsaathi.md#web-application), and the
+[product lifecycle](docs/web-lifecycle.md).
+
+## Extension
+
 FormSaathi is a voice-assisted Chrome extension for filling Google Forms. Its side panel reads questions from the open form and helps applicants understand them in English, Hindi, or Gujarati. Applicants can type or speak an answer, review it, and confirm which value goes into the selected field. FormSaathi never submits the form.
 
 <!-- Add the FormSaathi Chrome extension screenshot here. -->
