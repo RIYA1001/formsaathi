@@ -13,7 +13,7 @@ FormSaathi is a voice-assisted Chrome extension for filling Google Forms. Its si
 
 <!-- Add the FormSaathi Chrome extension screenshot here. -->
 
-## Documentation
+### Documentation
 
 1. [Setup and installation](docs/installation-and-setup.md) — Start Docker, load the Chrome extension, and install the voice and translation models.
 2. [Using FormSaathi](docs/using-formsaathi.md) — Try the web walkthrough or use the extension on a Google Form.
