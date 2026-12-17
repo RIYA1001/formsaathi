@@ -26,3 +26,15 @@ extension. Latin spelling suggestions and all translations require review.
 Answers stay in page memory, travel to Google only on submission, and
 are never written to a database. Browser speech providers may process audio
 remotely according to browser settings.
+
+The assisted pane has English, Hindi, Gujarati, Spanish, and French interface
+copy. It shows reviewed glossary entries when available and uses browser
+translation for other supported language pairs. Missing translations display
+the imported text with a notice. For Gujarati read-aloud without a compatible
+browser voice, FormSaathi sends only the displayed question text to its
+same-origin speech function. The eSpeak NG package (GPL-3.0-or-later)
+generates audio in memory without external inference or a key.
+
+Google sign-in remains in the original respondent tab. On a restricted form,
+FormSaathi offers a validated Google Forms link and explains how to use the
+Chrome side panel after authorized sign-in.
