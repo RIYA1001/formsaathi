@@ -1,93 +1,39 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FormSaathi prototype</title>
-<style>
-    body {
-        font: 18px/1.6 system-ui;
-        background: #f3f5fb;
-        color: #24334b;
-        max-width: 650px;
-        margin: 40px auto;
-        padding: 20px
-    }
-
-    label {
-        display: block;
-        margin-top: 20px
-    }
-
-    input,
-    textarea,
-    select,
-    button {
-        font: inherit;
-        padding: 12px;
-        box-sizing: border-box;
-        border: 1px solid #8492a7;
-        border-radius: 8px;
-        width: 100%
-    }
-
-    button {
-        margin-top: 12px;
-        background: #176047;
-        color: white
-    }
-
-    button:disabled {
-        opacity: .5
-    }
-
-    #status {
-        min-height: 2em
-    }
-
-    textarea {
-        min-height: 100px
-    }
-</style>
-<h1>FormSaathi</h1>
-<p>Local judging prototype. The Chrome extension connects to real Google Forms.</p>
-<label>Language / भाषा / ભાષા<select id="language">
-        <option value="hi">हिन्दी</option>
-        <option value="gu">ગુજરાતી</option>
-    </select></label>
-<h2 id="question"></h2><button id="listen">Listen / सुनें / સાંભળો</button>
-<p id="health" role="status"></p>
-<button id="speak">Speak / बोलें / બોલો</button>
-<label>Transcript / आपका उत्तर / તમારો જવાબ<textarea id="answer"></textarea></label>
-<button id="prepare">Accept transcript and translate / अनुवाद / અનુવાદ</button>
-<label>English answer — editable<textarea id="english"></textarea></label>
-<button id="confirm">Confirm answer / पुष्टि करें / ખાતરી કરો</button>
-<p id="status" role="status"></p>
-<script type="module">
-    const el = id => document.getElementById(id);
-    let recorder, stream, revision = 0, busy = false, audio;
-    const stop = () => { revision++; if (recorder?.state === 'recording') recorder.stop(); stream?.getTracks().forEach(t => t.stop()); audio?.pause(); };
-    function question() { el('question').textContent = el('language').value === 'hi' ? 'आपका व्यवसाय क्या है?' : 'તમારો વ્યવસાય શું છે?'; }
-    async function request(path, body) { const r = await fetch('/api/' + path, { method: body ? 'POST' : 'GET', headers: body instanceof Blob ? {} : { 'Content-Type': 'application/json' }, body: body instanceof Blob ? body : body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(300000) }); if (!r.ok) { const e = await r.json(); throw Error(e.detail || 'Service error'); } return r; }
-    async function run(task) { if (busy) return; busy = true; el('status').textContent = 'Processing…'; try { await task(); } catch (e) { el('status').textContent = e.message; } finally { busy = false; } }
-    el('language').onchange = () => { stop(); question(); el('answer').value = ''; el('english').value = ''; };
-    el('answer').oninput = () => { revision++; el('english').value = ''; };
-    el('speak').onclick = () => run(async () => {
-        if (recorder?.state === 'recording') { recorder.stop(); return; }
-        const id = ++revision; stream = await navigator.mediaDevices.getUserMedia({ audio: true }); if (id !== revision) { stream.getTracks().forEach(t => t.stop()); return; }
-        recorder = new MediaRecorder(stream); const chunks = []; const mic = stream;
-        recorder.ondataavailable = e => chunks.push(e.data);
-        recorder.onstop = async () => {
-            mic.getTracks().forEach(t => t.stop()); el('speak').textContent = 'Speak / बोलें / બોલો'; if (id !== revision) return;
-            try { el('status').textContent = 'Transcribing…'; const result = await (await request('transcribe?language=' + el('language').value, new Blob(chunks, { type: recorder.mimeType }))).json(); if (id !== revision) return; el('answer').value = result.text; el('english').value = ''; el('status').textContent = 'Review the transcript before accepting.'; } catch (e) { el('status').textContent = e.message; }
-        };
-        recorder.start(); el('speak').textContent = 'Done / हो गया / થઈ ગયું'; el('status').textContent = 'Listening…';
-    });
-    el('prepare').onclick = () => run(async () => { const id = revision; const data = await (await request('translate', { source: el('language').value, target: 'en', question: 'Occupation', field_type: 'Short answer', text: el('answer').value })).json(); if (id !== revision) return; el('english').value = data.english; el('status').textContent = 'Review the English answer.'; });
-    el('listen').onclick = () => run(async () => { audio?.pause(); const id = revision; const blob = await (await request('speech', { language: el('language').value, text: el('question').textContent })).blob(); if (id !== revision) return; const url = URL.createObjectURL(blob); audio = new Audio(url); audio.onended = () => URL.revokeObjectURL(url); await audio.play(); el('status').textContent = 'Playing question'; });
-    el('confirm').onclick = () => { el('status').textContent = el('english').value.trim() ? 'Answer confirmed in this prototype.' : 'Enter and review an English answer first.'; };
-    window.addEventListener('pagehide', stop); question();
-    async function health() { try { const data = await (await request('ready')).json(); el('health').textContent = data.ready ? 'Translation ready' : 'Translation model unavailable. Manual English entry is available.'; } catch { el('health').textContent = 'Local API unavailable. Start Docker; manual entry is available.'; } }
-    health(); setInterval(health, 10000);
-</script>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FormSaathi | Your forms, your language</title>
+<link rel="stylesheet" href="/styles.css">
+<header><a href="/" class="brand">FormSaathi</a><details><summary>How it works</summary>
+<ol><li>Add a public Google Form link.</li><li>Load its real structure.</li><li>Choose Hindi or Gujarati.</li><li>Listen to the question.</li><li>Speak or type an answer.</li><li>Review the transcript.</li><li>Translate or enter a Latin spelling.</li><li>Edit and confirm your answer.</li><li>Review all answers.</li><li>Confirm submission to Google.</li></ol>
+<p>Private forms require Google sign-in and are unsupported here. Some fields and multi-page forms need manual completion. Voice depends on browser language support and permission. Answers stay in this page session until you submit. Browser recognition may send audio to its provider.</p>
+</details></header>
+<main>
+<section id="onboard" class="card">
+<h1>Complete English forms in your own words</h1>
+<p>Read a public Google Form, speak or type in Hindi or Gujarati, and review each English answer before sending it.</p>
+<form id="loader"><label for="url">Public Google Forms link</label><input id="url" type="url" required value="https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform">
+<button id="load">Load form</button> <button type="button" id="cancel" hidden>Cancel loading</button></form>
+</section>
+<div class="toolbar"><label for="language">Interaction language</label>
+<select id="language"><option value="hi">हिन्दी</option><option value="gu">ગુજરાતી</option><option value="en">English</option></select>
+<button id="clear" class="secondary" hidden>Clear session / start another form</button></div>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="workspace" hidden>
+<h1 id="title"></h1><p id="description"></p><p id="progress-label"></p><progress id="progress" aria-labelledby="progress-label"></progress>
+<p id="warning" class="warning"></p><a id="original-link" target="_blank" rel="noopener noreferrer">Open original Google Form</a>
+<div class="grid"><nav class="card" aria-label="Questions" id="navigator"></nav><article class="card">
+<p id="section"></p><h2 id="question" tabindex="-1"></h2><p id="localized"></p><p id="instructions"></p><p id="support"></p>
+<button id="listen">Listen</button> <button id="speak">Speak</button> <button id="localize">Prepare question language</button>
+<label for="original">Your words / transcript</label><textarea id="original" rows="3" maxlength="8000"></textarea>
+<button id="prepare" class="secondary">Prepare English answer</button>
+<label for="english" id="english-label">English answer — review and edit</label><div id="answer"></div>
+<button id="accept">Confirm answer</button> <button id="back" class="secondary">Back</button> <button id="next" class="secondary">Next</button>
+<button id="review" class="secondary">Review all answers</button>
+</article></div></section>
+<section id="review-page" class="card" hidden><h1>Review before submitting</h1><div id="summary"></div>
+<label><input id="consent" type="checkbox"> I reviewed my answers and want to send them to the original Google Form.</label>
+<button id="submit" disabled>Confirm and submit</button> <button id="edit" class="secondary">Back to answers</button></section>
+<section id="result" class="card" hidden><h1 id="result-title"></h1><p id="result-message"></p><button id="retry" hidden>Return to review and retry</button></section>
+</main><script type="module" src="/app.mjs"></script>
 </html>

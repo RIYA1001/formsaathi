@@ -21,3 +21,16 @@ Open a Google Forms respondent page in Chrome. You can practice with dummy detai
 FormSaathi fills supported text and number fields, compatible date and time fields, and selectable radio buttons, checkboxes, and dropdown options. Complete file uploads, grids, and any field the side panel cannot fill directly on the Google Form.
 
 See [Troubleshooting and service management](troubleshooting-and-service-management.md) if a service or control is unavailable.
+## Web application
+
+Open the deployed HTTPS site or the local URL from
+[web installation](web-installation.md). Paste a public respondent link,
+choose a language and load the form. Select a question, then listen where
+a matching voice is available. Speak or type, review the transcript, and
+prepare an English value or enter it yourself. Confirm the edited answer.
+Review every answer, explicitly consent, then select **Confirm and submit**.
+Use **Clear session** to discard local answers. Unsupported fields and forms
+can be completed through the original Google Forms link.
+
+See [architecture](web-architecture.md), [troubleshooting](web-troubleshooting.md)
+and [verification](web-test.md).

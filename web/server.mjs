@@ -1,17 +1,32 @@
 import http from 'node:http';
+import { Readable } from 'node:stream';
 import { readFile } from 'node:fs/promises';
-const page = await readFile('/app/index.html');
-http.createServer(async (req, res) => {
-  if (req.url === '/') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(page); return; }
-  if (!/^\/api\/(health|ready|translate|transcribe|speech)(\?|$)/.test(req.url)) { res.writeHead(404); res.end(); return; }
+import api from './api/forms.mjs';
+
+const files = new Map([
+  ['/', ['index.html','text/html']], ['/index.html',['index.html','text/html']],
+  ['/app.mjs',['app.mjs','text/javascript']], ['/language.mjs',['language.mjs','text/javascript']],
+  ['/styles.css',['styles.css','text/css']]
+]);
+const port = Number(process.env.PORT || 3000);
+http.createServer(async (req,res) => {
   try {
-    let size = 0; const chunks = [];
-    for await (const chunk of req) { size += chunk.length; if (size > 8 * 1024 * 1024) throw Error(); chunks.push(chunk); }
-    const upstream = await fetch('http://api:8000' + req.url.slice(4), {
-      method: req.method, headers: { 'Content-Type': req.headers['content-type'] || 'application/octet-stream' },
-      body: req.method === 'GET' ? undefined : Buffer.concat(chunks), signal: AbortSignal.timeout(300000)
-    });
-    res.writeHead(upstream.status, { 'Content-Type': upstream.headers.get('content-type') || 'application/json', 'Cache-Control': 'no-store' });
-    res.end(Buffer.from(await upstream.arrayBuffer()));
-  } catch { res.writeHead(503, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ detail: 'Local service unavailable. Start Docker and retry; manual entry is available.' })); }
-}).listen(3000, '0.0.0.0');
+    const path = new URL(req.url,'http://localhost').pathname;
+    if (path === '/api/forms') {
+      const controller = new AbortController();
+      res.on('close',()=>controller.abort());
+      const request = new Request('http://'+req.headers.host+'/api/forms',{
+        method:req.method,headers:req.headers,signal:controller.signal,
+        ...(req.method === 'POST' ? {body:Readable.toWeb(req),duplex:'half'} : {})
+      });
+      const response = await api.fetch(request);
+      res.writeHead(response.status,Object.fromEntries(response.headers));
+      res.end(await response.text());
+    } else if (req.method === 'GET' && files.has(path)) {
+      const [file,type] = files.get(path);
+      const body = await readFile(new URL(file,import.meta.url));
+      res.writeHead(200,{'Content-Type':type+'; charset=utf-8','X-Content-Type-Options':'nosniff'});
+      res.end(body);
+    } else { res.writeHead(404); res.end('Not found'); }
+  } catch { if (!res.headersSent) res.writeHead(500); res.end(); }
+}).listen(port,()=>console.log('FormSaathi running on http://localhost:'+port));
