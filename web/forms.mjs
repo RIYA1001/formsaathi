@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 export class FormError extends Error {
-  constructor(message, status = 422) { super(message); this.status = status; }
+  constructor(message, status = 422, code) { super(message); this.status = status; this.code = code; }
 }
 
 export function respondentUrl(input) {
@@ -15,8 +15,10 @@ export function respondentUrl(input) {
 }
 
 export function parseForm(html) {
-  if (/id=["'](?:closedform|form-not-open)["']|<form[^>]+action=["'][^"']*accounts\.google\.com/i.test(html))
-    throw new FormError('This form is closed or requires sign-in.');
+  if (/<form[^>]+action=["']https:\/\/accounts\.google\.com\//i.test(html))
+    throw new FormError('Continue in Google Forms to sign in.',403,'OPEN_IN_GOOGLE');
+  if (/id=["'](?:closedform|form-not-open)["']/i.test(html))
+    throw new FormError('This form is closed.');
   const raw = html.match(/\bFB_PUBLIC_LOAD_DATA_\s*=\s*(\[[\s\S]*?\]);\s*<\/script>/)?.[1];
   let data;
   try { data = JSON.parse(raw); } catch { throw new FormError('Google returned a form structure that FormSaathi could not read.'); }
@@ -82,7 +84,7 @@ export async function loadForm(input, fetcher = fetch, signal) {
   try {
     response = await fetcher(url, { redirect:'manual', signal: AbortSignal.any([AbortSignal.timeout(10000), ...(signal ? [signal] : [])]) });
     if (response.status >= 300 && response.status < 400 || [401,403].includes(response.status))
-      throw new FormError('The form redirects or requires sign-in. Use its public respondent link.');
+      throw new FormError('This form redirects or requires sign-in. Continue in Google Forms.',403,'OPEN_IN_GOOGLE');
     if (!response.ok) throw new FormError('Google could not provide this form. Check that it is public and accepting answers.', 502);
     const html = await limitedText(response, 2_000_000);
     const form = parseForm(html);

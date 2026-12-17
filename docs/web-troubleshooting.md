@@ -10,3 +10,13 @@
   English value or preferred Latin spelling yourself.
 - If submission is blocked by a field or section, use the original Google Form.
   An unconfirmed delivery may already have reached Google. Check before retrying.
+# Sign-in and Gujarati speech
+
+For a form that requires sign-in, choose **Open original Google Form** in the
+handoff panel. Sign in there with an account the owner has authorized. Use
+the Chrome extension on the open form if installed, and submit from Google.
+
+Gujarati Listen uses a matching browser voice when one is installed.
+Otherwise the web application's eSpeak NG endpoint generates WAV audio from
+the localized question. If a translation is missing, the original question
+stays visible. Arbitrary Gujarati translation depends on browser support.

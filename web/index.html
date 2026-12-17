@@ -1,39 +1,74 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FormSaathi | Your forms, your language</title>
-<link rel="stylesheet" href="/styles.css">
-<header><a href="/" class="brand">FormSaathi</a><details><summary>How it works</summary>
-<ol><li>Add a public Google Form link.</li><li>Load its real structure.</li><li>Choose Hindi or Gujarati.</li><li>Listen to the question.</li><li>Speak or type an answer.</li><li>Review the transcript.</li><li>Translate or enter a Latin spelling.</li><li>Edit and confirm your answer.</li><li>Review all answers.</li><li>Confirm submission to Google.</li></ol>
-<p>Private forms require Google sign-in and are unsupported here. Some fields and multi-page forms need manual completion. Voice depends on browser language support and permission. Answers stay in this page session until you submit. Browser recognition may send audio to its provider.</p>
-</details></header>
-<main>
-<section id="onboard" class="card">
-<h1>Complete English forms in your own words</h1>
-<p>Read a public Google Form, speak or type in Hindi or Gujarati, and review each English answer before sending it.</p>
-<form id="loader"><label for="url">Public Google Forms link</label><input id="url" type="url" required value="https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform">
-<button id="load">Load form</button> <button type="button" id="cancel" hidden>Cancel loading</button></form>
-</section>
-<div class="toolbar"><label for="language">Interaction language</label>
-<select id="language"><option value="hi">हिन्दी</option><option value="gu">ગુજરાતી</option><option value="en">English</option></select>
-<button id="clear" class="secondary" hidden>Clear session / start another form</button></div>
-<p id="status" role="status" aria-live="polite"></p>
-<section id="workspace" hidden>
-<h1 id="title"></h1><p id="description"></p><p id="progress-label"></p><progress id="progress" aria-labelledby="progress-label"></progress>
-<p id="warning" class="warning"></p><a id="original-link" target="_blank" rel="noopener noreferrer">Open original Google Form</a>
-<div class="grid"><nav class="card" aria-label="Questions" id="navigator"></nav><article class="card">
-<p id="section"></p><h2 id="question" tabindex="-1"></h2><p id="localized"></p><p id="instructions"></p><p id="support"></p>
-<button id="listen">Listen</button> <button id="speak">Speak</button> <button id="localize">Prepare question language</button>
-<label for="original">Your words / transcript</label><textarea id="original" rows="3" maxlength="8000"></textarea>
-<button id="prepare" class="secondary">Prepare English answer</button>
-<label for="english" id="english-label">English answer — review and edit</label><div id="answer"></div>
-<button id="accept">Confirm answer</button> <button id="back" class="secondary">Back</button> <button id="next" class="secondary">Next</button>
-<button id="review" class="secondary">Review all answers</button>
-</article></div></section>
-<section id="review-page" class="card" hidden><h1>Review before submitting</h1><div id="summary"></div>
-<label><input id="consent" type="checkbox"> I reviewed my answers and want to send them to the original Google Form.</label>
-<button id="submit" disabled>Confirm and submit</button> <button id="edit" class="secondary">Back to answers</button></section>
-<section id="result" class="card" hidden><h1 id="result-title"></h1><p id="result-message"></p><button id="retry" hidden>Return to review and retry</button></section>
-</main><script type="module" src="/app.mjs"></script>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FormSaathi | Your forms, your language</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">F</span>FormSaathi</a>
+    <div class="toolbar">
+      <label for="language" data-i18n="language">Language</label>
+      <select id="language">
+        <option value="en">English</option><option value="hi">हिन्दी</option><option value="gu">ગુજરાતી</option>
+        <option value="es">Español</option><option value="fr">Français</option>
+      </select>
+      <button id="help" class="secondary" data-i18n="help">How it works</button>
+      <button id="clear" class="secondary" data-i18n="clear" hidden>Clear session</button>
+    </div>
+  </header>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="split"><h2 id="guide-title" data-i18n="help">How it works</h2><button id="close-guide" class="secondary" data-i18n="close">Close</button></div>
+    <ol class="steps"><li data-i18n="step1"></li><li data-i18n="step2"></li><li data-i18n="step3"></li><li data-i18n="step4"></li></ol>
+    <div class="note"><p data-i18n="privacy"></p><p data-i18n="restricted"></p></div>
+  </dialog>
+  <main>
+    <section id="onboard" class="hero">
+      <div class="intro"><h1 data-i18n="headline">Complete forms in your own words.</h1><p data-i18n="intro"></p></div>
+      <div class="card load-card">
+        <h2 data-i18n="loadTitle">Open a form</h2>
+        <form id="loader"><label for="url" data-i18n="formLink">Google Forms respondent link</label>
+          <input id="url" type="url" required value="https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform">
+          <div class="actions"><button id="load" data-i18n="load">Load form</button><button type="button" id="cancel" class="secondary" data-i18n="cancel" hidden>Cancel loading</button></div>
+        </form>
+        <div id="handoff" class="note" hidden><h3 data-i18n="handoffTitle"></h3><p data-i18n="restricted"></p><a id="handoff-link" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a><p data-i18n="extensionTip"></p></div>
+      </div>
+    </section>
+    <p id="status" role="status" aria-live="polite"></p>
+    <section id="workspace" hidden>
+      <div class="workspace-bar"><div><p id="progress-label"></p><progress id="progress" aria-labelledby="progress-label"></progress></div>
+        <a id="original-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a></div>
+      <p id="warning" class="warning"></p>
+      <div class="comparison">
+        <section class="card original-panel" aria-labelledby="original-heading">
+          <p id="original-heading" class="eyebrow" data-i18n="originalForm"></p>
+          <div id="source-copy"><h2 id="title"></h2><p id="description" class="form-copy"></p>
+          <div class="divider"></div><p id="source-section" class="form-copy"></p><h3 id="source-question"></h3>
+          <p id="source-instructions" class="form-copy"></p><ol id="source-options"></ol></div>
+        </section>
+        <section class="card assisted-panel" aria-labelledby="assisted-heading">
+          <p id="assisted-heading" class="eyebrow" data-i18n="assistedForm"></p>
+          <div id="localized-copy"><h2 id="localized-title"></h2><p id="localized-description" class="form-copy"></p>
+          <div class="divider"></div><p id="section" class="form-copy"></p>
+          <h3 id="question" tabindex="-1"></h3><p id="required" class="field-meta"></p><p id="instructions" class="form-copy"></p><ol id="localized-options"></ol></div>
+          <p id="localized" class="field-meta"></p><p id="support" class="field-meta"></p>
+          <div class="actions"><button id="listen" class="secondary" data-i18n="listen"></button><button id="speak" class="secondary" data-i18n="speak"></button><button id="localize" class="secondary" data-i18n="translateForm"></button></div>
+          <label for="original" data-i18n="transcript"></label><textarea id="original" rows="3" maxlength="8000"></textarea>
+          <button id="prepare" class="secondary" data-i18n="prepare"></button>
+          <label id="english-label" for="english" data-i18n="englishAnswer"></label><div id="answer"></div>
+          <div class="actions"><button id="accept" data-i18n="accept"></button><button id="back" class="secondary" data-i18n="back"></button><button id="next" class="secondary" data-i18n="next"></button></div>
+        </section>
+      </div>
+      <div class="navigator-bar card"><label for="question-picker" data-i18n="questions"></label><nav id="navigator"></nav><button id="review" data-i18n="review"></button></div>
+    </section>
+    <section id="review-page" class="card" hidden><h1 data-i18n="reviewTitle"></h1><div id="summary"></div>
+      <label><input id="consent" type="checkbox"> <span data-i18n="consent"></span></label>
+      <button id="submit" data-i18n="submit" disabled></button><button id="edit" class="secondary" data-i18n="edit"></button>
+    </section>
+    <section id="result" class="card" hidden><h1 id="result-title"></h1><p id="result-message"></p><button id="retry" data-i18n="retry" hidden></button></section>
+  </main>
+  <script type="module" src="/app.mjs"></script>
+</body>
 </html>

@@ -1,12 +1,15 @@
-export const languageCodes = { en:'en-IN', hi:'hi-IN', gu:'gu-IN' };
+export const languageCodes = { en:'en-IN', hi:'hi-IN', gu:'gu-IN', es:'es-ES', fr:'fr-FR' };
 export const speechRecognition = scope => scope.SpeechRecognition || scope.webkitSpeechRecognition;
 
 // Provider contract: translate(text, sourceLanguage, targetLanguage, {signal}).
 export function browserTranslation(scope = globalThis) {
   return {
     async translate(text, sourceLanguage, targetLanguage, {signal} = {}) {
-      if (!text.trim()) throw Error('Enter text before translating.');
-      if (sourceLanguage === targetLanguage) return text;
+      return (await this.translateMany([text],sourceLanguage,targetLanguage,{signal}))[0];
+    },
+    async translateMany(texts, sourceLanguage, targetLanguage, {signal} = {}) {
+      if (texts.some(text=>!text.trim())) throw Error('Enter text before translating.');
+      if (sourceLanguage === targetLanguage) return texts;
       const api = scope.Translator;
       if (!api) throw Error('Browser translation is unavailable. Enter the English value manually.');
       const deadline = AbortSignal.any([AbortSignal.timeout(45000), ...(signal ? [signal] : [])]);
@@ -22,11 +25,15 @@ export function browserTranslation(scope = globalThis) {
         if (await abortable(api.availability(pair)) === 'unavailable')
           throw Error('This browser does not support this translation pair.');
         translator = await abortable(api.create({...pair,signal:deadline}));
-        const value = await abortable(translator.translate(text,{signal:deadline}));
-        if (typeof value !== 'string' || !value.trim() || value.length > 8000) throw Error('Invalid translation.');
-        if (targetLanguage === 'en' && (text.match(/\d+/g) ?? []).join('|') !== (value.match(/\d+/g) ?? []).join('|'))
-          throw Error('Translation changed a number. Enter the English value manually.');
-        return value.trim();
+        const output=[];
+        for(const text of texts) {
+          const value = await abortable(translator.translate(text,{signal:deadline}));
+          if (typeof value !== 'string' || !value.trim() || value.length > 8000) throw Error('Invalid translation.');
+          if (targetLanguage === 'en' && (text.match(/\d+/g) ?? []).join('|') !== (value.match(/\d+/g) ?? []).join('|'))
+            throw Error('Translation changed a number. Enter the English value manually.');
+          output.push(value.trim());
+        }
+        return output;
       } finally { translator?.destroy(); }
     }
   };
@@ -54,6 +61,8 @@ export function latinSuggestion(text) {
 }
 
 export function knownTerm(text, locale) {
+  if (locale === 'en') return text;
+  if (locale !== 'hi' && locale !== 'gu') return undefined;
   const terms = {
     'date of birth':['जन्म तिथि','જન્મતારીખ'], 'gender':['लिंग','લિંગ'],
     'male':['पुरुष','પુરુષ'], 'female':['महिला','સ્ત્રી'], 'other':['अन्य','અન્ય'],
@@ -62,11 +71,47 @@ export function knownTerm(text, locale) {
     'state of residence':['निवास का राज्य','રહેઠાણનું રાજ્ય'],
     'social category':['सामाजिक श्रेणी','સામાજિક શ્રેણી'],
     'full name':['पूरा नाम','પૂરું નામ'], 'occupation':['व्यवसाय','વ્યવસાય'],
-    'email address':['ईमेल पता','ઈમેલ સરનામું']
+    'email address':['ईमेल पता','ઈમેલ સરનામું'],
+    'student scholarship application form':['विद्यार्थी छात्रवृत्ति आवेदन फ़ॉर्म','વિદ્યાર્થી શિષ્યવૃત્તિ અરજી ફોર્મ'],
+    'apply for financial assistance to support your education.':['अपनी पढ़ाई के लिए आर्थिक सहायता का आवेदन करें।','તમારા શિક્ષણ માટે આર્થિક સહાય મેળવવા અરજી કરો.'],
+    'this is a demonstration prototype for formsaathi, not an official government of india form. please use fictional information only.':['यह FormSaathi का प्रदर्शन नमूना है, भारत सरकार का आधिकारिक फ़ॉर्म नहीं। कृपया केवल काल्पनिक जानकारी भरें।','આ FormSaathiનું પ્રદર્શન નમૂનું છે, ભારત સરકારનું સત્તાવાર ફોર્મ નથી. કૃપા કરીને માત્ર કાલ્પનિક માહિતી ભરો.'],
+    "father's / guardian's name":['पिता या अभिभावक का नाम','પિતા અથવા વાલીનું નામ'],
+    "father's / guardian's occupation":['पिता या अभिभावक का व्यवसाय','પિતા અથવા વાલીનો વ્યવસાય'],
+    'annual family income (₹)':['परिवार की वार्षिक आय (₹)','કુટુંબની વાર્ષિક આવક (₹)'],
+    'enter the total yearly family income.':['परिवार की कुल वार्षिक आय लिखें।','પરિવારની કુલ વાર્ષિક આવક લખો.'],
+    'do you have a valid caste certificate?':['क्या आपके पास मान्य जाति प्रमाणपत्र है?','શું તમારી પાસે માન્ય જાતિનું પ્રમાણપત્ર છે?'],
+    'current educational qualification':['वर्तमान शैक्षिक योग्यता','હાલની શૈક્ષણિક લાયકાત'],
+    'available supporting documents':['उपलब्ध सहायक दस्तावेज़','ઉપલબ્ધ સહાયક દસ્તાવેજો'],
+    'prefer not to say':['बताना नहीं चाहते','જણાવવા માંગતા નથી'],
+    'general (ur)':['सामान्य (अनारक्षित)','સામાન્ય (બિનઅનામત)'],
+    'class 10':['कक्षा 10','ધોરણ 10'],'class 12':['कक्षा 12','ધોરણ 12'],
+    'iti':['आईटीआई','આઈટીઆઈ'],'diploma':['डिप्लोमा','ડિપ્લોમા'],
+    'undergraduate':['स्नातक','સ્નાતક'],'postgraduate':['स्नातकोत्तर','અનુસ્નાતક'],
+    'identity proof':['पहचान प्रमाण','ઓળખનો પુરાવો'],'income certificate':['आय प्रमाणपत्र','આવકનું પ્રમાણપત્ર'],
+    'caste certificate':['जाति प्रमाणपत्र','જાતિનું પ્રમાણપત્ર'],
+    'previous year marksheet':['पिछले वर्ष की अंकतालिका','ગયા વર્ષની ગુણપત્રક'],
+    'bonafide certificate':['बोनाफाइड प्रमाणपत्र','બોનાફાઇડ પ્રમાણપત્ર'],
+    'domicile certificate':['निवास प्रमाणपत्र','નિવાસ પ્રમાણપત્ર'],
+    'gujarat':['गुजरात','ગુજરાત'],'maharashtra':['महाराष्ट्र','મહારાષ્ટ્ર'],
+    'delhi':['दिल्ली','દિલ્હી'],'rajasthan':['राजस्थान','રાજસ્થાન'],
+    'andaman and nicobar islands':['अंडमान और निकोबार द्वीपसमूह','અંદમાન અને નિકોબાર ટાપુઓ'],
+    'andhra pradesh':['आंध्र प्रदेश','આંધ્ર પ્રદેશ'],'arunachal pradesh':['अरुणाचल प्रदेश','અરુણાચલ પ્રદેશ'],
+    'assam':['असम','આસામ'],'bihar':['बिहार','બિહાર'],'chandigarh':['चंडीगढ़','ચંડીગઢ'],
+    'chhattisgarh':['छत्तीसगढ़','છત્તીસગઢ'],'dadra and nagar haveli and daman and diu':['दादरा और नगर हवेली तथा दमन और दीव','દાદરા અને નગર હવેલી અને દમણ અને દીવ'],
+    'goa':['गोवा','ગોવા'],'haryana':['हरियाणा','હરિયાણા'],'himachal pradesh':['हिमाचल प्रदेश','હિમાચલ પ્રદેશ'],
+    'jammu and kashmir':['जम्मू और कश्मीर','જમ્મુ અને કાશ્મીર'],'jharkhand':['झारखंड','ઝારખંડ'],
+    'karnataka':['कर्नाटक','કર્ણાટક'],'kerala':['केरल','કેરળ'],'ladakh':['लद्दाख','લદ્દાખ'],
+    'lakshadweep':['लक्षद्वीप','લક્ષદ્વીપ'],'madhya pradesh':['मध्य प्रदेश','મધ્ય પ્રદેશ'],
+    'manipur':['मणिपुर','મણિપુર'],'meghalaya':['मेघालय','મેઘાલય'],'mizoram':['मिज़ोरम','મિઝોરમ'],
+    'nagaland':['नागालैंड','નાગાલૅન્ડ'],'odisha':['ओडिशा','ઓડિશા'],'puducherry':['पुदुचेरी','પુડુચેરી'],
+    'punjab':['पंजाब','પંજાબ'],'sikkim':['सिक्किम','સિક્કિમ'],'tamil nadu':['तमिलनाडु','તમિલનાડુ'],
+    'telangana':['तेलंगाना','તેલંગાણા'],'tripura':['त्रिपुरा','ત્રિપુરા'],'uttar pradesh':['उत्तर प्रदेश','ઉત્તર પ્રદેશ'],
+    'uttarakhand':['उत्तराखंड','ઉત્તરાખંડ'],'west bengal':['पश्चिम बंगाल','પશ્ચિમ બંગાળ'],
+    'obc':['अन्य पिछड़ा वर्ग (OBC)','અન્ય પછાત વર્ગ (OBC)'],
+    'sc':['अनुसूचित जाति (SC)','અનુસૂચિત જાતિ (SC)'],'st':['अनुसूचित जनजाति (ST)','અનુસૂચિત જનજાતિ (ST)']
   };
   const key = text.toLowerCase().replace(/[’‘]/g,"'").trim();
   const i = locale === 'hi' ? 0 : 1;
-  if (locale === 'en') return text;
   if (key === "applicant's full name") return ['आवेदक का पूरा नाम','અરજદારનું પૂરું નામ'][i];
   return terms[key]?.[i];
 }

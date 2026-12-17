@@ -19,7 +19,7 @@ export default {
       if (body?.action === 'submit') return reply(await submitForm(body,fetch,request.signal));
       return reply({error:'Unknown form action.'},400);
     } catch (error) {
-      return reply({error:error instanceof FormError ? error.message : 'Something went wrong. Try again.'},error instanceof FormError ? error.status : 500);
+      return reply(error instanceof FormError ? {error:error.message,code:error.code} : {error:'Something went wrong. Try again.'},error instanceof FormError ? error.status : 500);
     }
   }
 };
