@@ -3,20 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23403a70%22%2F%3E%3Cpath%20d%3D%22M8%2017v6m6-12v18m6-23v28m6-23v18m6-12v6%22%20stroke%3D%22%23e0d8ff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
   <title>FormSaathi | Your forms, your language</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="site-header">
-    <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">F</span>FormSaathi</a>
-    <div class="toolbar">
+    <div class="top-bar">
+      <a href="/" class="brand" id="home"><img class="brand-logo" width="36" height="36" alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23403a70%22%2F%3E%3Cpath%20d%3D%22M8%2017v6m6-12v18m6-23v28m6-23v18m6-12v6%22%20stroke%3D%22%23e0d8ff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">FormSaathi</a>
+      <button id="menu-toggle" type="button" class="secondary" aria-label="Navigation menu" aria-controls="header-controls" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <div id="header-controls">
+      <nav class="site-nav" aria-label="Information">
+        <button type="button" id="about" aria-controls="dashboard-story" aria-expanded="false" aria-label="About FormSaathi" title="About FormSaathi" ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5q4-2 9 1 5-3 9-1v14q-5-2-9 1-5-3-9-1z M12 6v14"/></svg><span>About FormSaathi</span></button>
+      </nav>
+      <div class="toolbar">
       <label for="language" data-i18n="language">Language</label>
       <select id="language">
-        <option value="en">English</option><option value="hi">हिन्दी</option><option value="gu">ગુજરાતી</option>
-        <option value="es">Español</option><option value="fr">Français</option>
+        <option value="en">English</option>
       </select>
-      <button id="help" class="secondary" data-i18n="help">How it works</button>
+      <button id="theme" type="button" class="secondary" aria-pressed="false" title="Switch theme" aria-label="Switch theme"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z"/></svg></button>
+      <button id="help" class="secondary" title="How it works" aria-label="How it works"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3 M12 17h.01"/></svg><span data-i18n="help">How it works</span></button>
       <button id="clear" class="secondary" data-i18n="clear" hidden>Clear session</button>
+      </div>
+      </div>
     </div>
   </header>
   <dialog id="guide" aria-labelledby="guide-title">
@@ -24,9 +33,11 @@
     <ol class="steps"><li data-i18n="step1"></li><li data-i18n="step2"></li><li data-i18n="step3"></li><li data-i18n="step4"></li></ol>
     <div class="note"><p data-i18n="privacy"></p><p data-i18n="restricted"></p></div>
   </dialog>
-  <main>
+  <main id="dashboard-main">
+    <div id="form-tools">
     <section id="onboard" class="hero">
-      <div class="intro"><div class="voice-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h1 data-i18n="headline">Complete forms in your own words.</h1><p data-i18n="intro"></p></div>
+      <div class="hero-content">
+      <div class="intro"><h1 data-i18n="headline">Speak naturally. Complete forms independently.</h1><p data-i18n="intro"></p></div><div class="voice-art" aria-hidden="true"><div class="voice-wave"><i style="--height:5%;--delay:0ms"></i><i style="--height:31%;--delay:24ms"></i><i style="--height:28%;--delay:48ms"></i><i style="--height:28%;--delay:72ms"></i><i style="--height:53%;--delay:96ms"></i><i style="--height:21%;--delay:120ms"></i><i style="--height:59%;--delay:144ms"></i><i style="--height:59%;--delay:168ms"></i><i style="--height:36%;--delay:192ms"></i><i style="--height:82%;--delay:216ms"></i><i style="--height:42%;--delay:240ms"></i><i style="--height:72%;--delay:264ms"></i><i style="--height:83%;--delay:288ms"></i><i style="--height:31%;--delay:312ms"></i><i style="--height:95%;--delay:336ms"></i><i style="--height:61%;--delay:360ms"></i><i style="--height:68%;--delay:384ms"></i><i style="--height:94%;--delay:408ms"></i><i style="--height:22%;--delay:432ms"></i><i style="--height:89%;--delay:456ms"></i><i style="--height:68%;--delay:480ms"></i><i style="--height:52%;--delay:504ms"></i><i style="--height:85%;--delay:528ms"></i><i style="--height:31%;--delay:552ms"></i><i style="--height:67%;--delay:576ms"></i><i style="--height:60%;--delay:600ms"></i><i style="--height:29%;--delay:624ms"></i><i style="--height:60%;--delay:648ms"></i><i style="--height:27%;--delay:672ms"></i><i style="--height:37%;--delay:696ms"></i><i style="--height:36%;--delay:720ms"></i><i style="--height:10%;--delay:744ms"></i><i style="--height:25%;--delay:768ms"></i></div><div class="voice-orb"><span class="mic-icon"></span></div></div>
       <div class="card load-card">
         <h2 data-i18n="loadTitle">Open a form</h2>
         <form id="loader"><label for="url" data-i18n="formLink">Google Forms respondent link</label>
@@ -35,14 +46,7 @@
         </form>
         <div id="handoff" class="note" hidden><h3 data-i18n="handoffTitle"></h3><p data-i18n="signedForm"></p><div class="actions"><a id="handoff-link" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a></div></div>
       </div>
-      <section class="mission" aria-label="About FormSaathi" lang="en">
-        <h2>Speak naturally. Complete forms independently.</h2>
-        <p>Use the website for public Google Forms, or open the Chrome extension beside the original form to answer in the language you speak.</p>
-        <details open><summary>Why voice-first forms matter</summary><p>Formal language, unfamiliar date formats and small dropdowns can make an online application hard to complete alone. Speaking and reviewing an answer gives applicants another way through scholarship, job and civic forms.</p></details>
-        <details><summary>From conversation to completed fields</summary><ol><li>Choose a question and your language.</li><li>Listen to the question and choices. Speak or type.</li><li>Check the transcript and proposed English answer or selected options.</li><li>Edit, retry or confirm the value.</li><li>Review before submitting. In the extension, submit directly in Google Forms. Complete uploads manually.</li></ol></details>
-        <details><summary>Trust and pilot targets</summary><p>Our pilot targets are 80 of 100 applicants completing a form independently and 95% of filled values matching confirmed answers. We also plan to track corrections, completion time and applicant feedback.</p><p>Use typing when speaking personal details could expose them. Check the proposed answer before confirming.</p></details>
-        <details><summary>Launch and vision</summary><p>First, validate accents and field types on scholarship forms. Next, recruit about 100 applicants through colleges and local partners. Longer term, expand to more languages and original websites, including exams, civic services and medical intake.</p></details>
-      </section>
+      </div>
     </section>
     <p id="load-status" class="status" role="status" aria-live="polite"></p>
     <section id="workspace" hidden>
@@ -55,11 +59,11 @@
           <p id="source-instructions" class="form-copy"></p><ol id="source-options"></ol></div>
         </section>
         <section class="card assisted-panel" aria-labelledby="assisted-heading">
-          <header class="assisted-head"><p id="assisted-heading" class="eyebrow" data-i18n="assistedForm"></p><button id="localize" class="secondary" data-i18n="translateForm"></button></header>
+          <header class="assisted-head"><p id="assisted-heading" class="eyebrow" data-i18n="assistedForm"></p><strong id="chosen"></strong></header>
           <div id="localized-copy"><h2 id="localized-title"></h2><p id="localized-description" class="form-copy"></p>
           <div class="step-picker"><label for="question-picker" data-i18n="questions"></label><nav id="navigator"></nav><p id="progress-label" class="field-meta"></p><progress id="progress" aria-labelledby="progress-label"></progress></div>
           <p id="warning" class="warning"></p>
-          <div class="divider"></div><p id="section" class="form-copy"></p>
+          </div></section><section class="card answer-panel"><div><p id="section" class="form-copy"></p>
           <h3 id="question" tabindex="-1"></h3><p id="required" class="field-meta"></p><p id="instructions" class="form-copy"></p><ol id="localized-options" hidden></ol></div>
           <p id="localized" class="field-meta"></p><p id="support" class="field-meta"></p>
           <div class="actions"><button id="listen" class="secondary" data-i18n="listen"></button><button id="speak" class="secondary" data-i18n="speak"></button><button id="local-record" class="secondary" data-i18n="localRecord" aria-describedby="local-audio-hint" hidden></button></div>
@@ -77,6 +81,49 @@
       <button id="submit" data-i18n="submit" disabled></button><button id="edit" class="secondary" data-i18n="edit"></button>
     </section>
     <section id="result" class="card" hidden><h1 id="result-title"></h1><p id="result-message"></p><button id="retry" data-i18n="retry" hidden></button></section>
+    </div>
+    <div id="dashboard-story" hidden>
+      <section id="problem-view" class="story">
+        <h1 tabindex="-1">Digital access should not depend on typing.</h1>
+        <p>Even when forms are online, completing an application independently can be difficult.</p>
+        <div class="story-grid">
+          <article><span class="story-icon" aria-hidden="true">Aa</span><h2>Language and jargon</h2><p>Formal terms can be confusing even in your own language.</p></article>
+          <article><span class="story-icon" aria-hidden="true">⌨</span><h2>Typing and navigation</h2><p>Small inputs, dropdowns and unfamiliar date formats create friction.</p></article>
+          <article><span class="story-icon" aria-hidden="true">↔</span><h2>Dependence on others</h2><p>Some applicants rely on relatives, friends or cybercafé operators to fill forms.</p></article>
+        </div>
+        <p>The same barriers recur in scholarships, civic services, jobs, exams, loans and medical intake.</p>
+      </section>
+      <section id="solution-view" class="story">
+        <h1 tabindex="-1">From conversation to completed fields.</h1>
+        <p>For a public Google Form, start here. The Chrome extension works beside the original form, including forms you sign in to access.</p>
+        <ol class="story-grid workflow">
+          <li><h2>Choose</h2><p>Select a visible question and your preferred language.</p></li>
+          <li><h2>Listen &amp; speak</h2><p>Hear the question and choices, then speak or type an answer.</p></li>
+          <li><h2>Understand</h2><p>Review the transcript and its translation or matched choices. The extension can transcribe through its local service.</p></li>
+          <li><h2>Confirm</h2><p>Check the proposed value. Correct it or try again.</p></li>
+          <li><h2>Fill &amp; review</h2><p>Confirm each supported field. In the extension, submit manually in Google Forms. Complete uploads and unsupported controls yourself.</p></li>
+        </ol>
+      </section>
+      <section id="trust-view" class="story">
+        <h1 tabindex="-1">Measure independence.</h1>
+        <p>Pilot targets</p>
+        <div class="story-grid">
+          <article><strong class="metric">80 / 100</strong><p>Applicants complete a form independently.</p></article>
+          <article><strong class="metric">95%</strong><p>Filled values match confirmed answers.</p></article>
+          <article><h2>Also measure</h2><p>Completion time, correction frequency and applicant feedback.</p></article>
+        </div>
+        <article class="story-note"><h2>Privacy, security and accuracy</h2><p>Use private manual entry for sensitive fields and check each proposed value. Before wider release, test security, minimize permissions and document how browser and local services process answers.</p></article>
+      </section>
+      <section id="vision-view" class="story">
+        <h1 tabindex="-1">One tool. More languages. More forms.</h1>
+        <p>Help people complete digital forms in their own language on the original website.</p>
+        <ol class="story-grid workflow">
+          <li><h2>Validate Google Forms</h2><p>Test accents, field types, accuracy and setup with sample scholarship forms.</p></li>
+          <li><h2>Reach the first users</h2><p>Recruit about 100 applicants through colleges, student groups and local partners.</p></li>
+          <li><h2>Expand worldwide</h2><p>Support more languages and accents across civic services, careers, exams, scholarships, loans and medical intake.</p></li>
+        </ol>
+      </section>
+    </div>
   </main>
   <script type="module" src="/app.mjs"></script>
 </body>

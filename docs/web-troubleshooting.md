@@ -15,11 +15,17 @@
 For a form that requires sign-in, choose **Open original Google Form** in the
 handoff panel. Sign in there with an account the owner has authorized. Use
 the Chrome extension on the open form if installed, and submit from Google.
+When Google shows the questions, click **Open FormSaathi** above the form.
+If it is missing after an extension update, reload FormSaathi at
+`chrome://extensions`, then refresh the form. You can also open the side
+panel from FormSaathi’s toolbar icon while the Google form is the active tab.
 
-Listen reads the question, instructions, and numbered options. With the
-optional language service connected, Gujarati prefers the existing neural
-Gujarati model. Otherwise it uses a matching browser voice or the basic
-eSpeak NG voice. The basic voice sounds less natural.
+Listen uses a browser voice for the chosen language. Natural and neural voices
+are preferred when available. Gujarati can use the configured neural Gujarati
+service if browser playback fails. English stays available for typing. Other
+languages appear when a matching voice, dictation path and translation in
+both directions are reported available. Browser language packs can require
+a first-use download. Microphone permission is still required to dictate.
 
 For local development, set FORMSAATHI_LANGUAGE_API on the web **server** to the
 base URL of a running FormSaathi FastAPI service. Compose already supplies its
@@ -36,5 +42,11 @@ controls are cleared. You can edit the transcript or select the options.
 
 To check the web review flow, run `node qa/voice-review.mjs` from `web/`.
 It starts an isolated desktop Chrome profile and exercises recognition
-events, choice controls and confirmation in all five languages. Test the
+events, choice controls and confirmation in all 25 answer languages. Test the
 microphone separately in the Chrome profile you use for FormSaathi.
+
+The additional answer languages use English interface labels. Availability
+of browser dictation and translation varies by browser and language pair.
+Configure the optional FormSaathi model service for another path. Review the
+generated value before confirming, or edit it manually if a service is
+unavailable.

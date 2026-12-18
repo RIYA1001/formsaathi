@@ -1,6 +1,8 @@
 import { limitedText } from '../forms.mjs';
 
-const supported = new Set(['en','hi','gu','es','fr']);
+import { languageCodes } from '../language.mjs';
+
+const supported = new Set(Object.keys(languageCodes));
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const actions = {
   localize: {path:'/localize', limit:64_000, timeout:60_000},
@@ -20,7 +22,9 @@ export default {
       try {
         const response=await fetch(new URL('/health',base),{redirect:'error',signal:AbortSignal.timeout(6000)});
         const state=await response.json();
-        return reply({configured:response.ok && state.api===true,transcription:state.transcription===true});
+        const translation=await fetch(new URL('/ready',base),{redirect:'error',signal:AbortSignal.timeout(5000)})
+          .then(async res=>res.ok && (await res.json()).ready===true).catch(()=>false);
+        return reply({configured:response.ok && state.api===true,transcription:state.transcription===true,translation,gujaratiVoice:state.gujaratiVoice===true});
       } catch {return reply({configured:false});}
     }
     if(request.method!=='POST') return reply({error:'Use POST.'},405);

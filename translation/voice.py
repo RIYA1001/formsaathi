@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 
 router = APIRouter()
 inference_lock = asyncio.Lock()
-Language = Literal["en", "hi", "gu", "es", "fr"]
+Language = Literal["en", "hi", "gu", "es", "fr", "bn", "mr", "ta", "te", "kn", "ml", "pa", "ur", "ne", "ar", "de", "it", "pt", "nl", "ru", "tr", "id", "vi", "ja", "zh"]
 lock = Lock()
 model_path = Path("/models/small")
 

@@ -2,7 +2,7 @@ import createEspeak from 'espeak-ng';
 import { limitedText } from '../forms.mjs';
 
 let busy = false;
-const voices = {en:'en',hi:'hi',gu:'gu',es:'es',fr:'fr'};
+const voices = {en:'en',hi:'hi',gu:'gu',es:'es',fr:'fr',bn:'bn',mr:'mr',ta:'ta',te:'te',kn:'kn',ml:'ml',pa:'pa',ur:'ur',ne:'ne',ar:'ar',de:'de',it:'it',pt:'pt-br',nl:'nl',ru:'ru',tr:'tr',id:'id',vi:'vi',ja:'ja',zh:'cmn'};
 const reply = (error,status) => Response.json({error},{status,headers:{'Cache-Control':'no-store'}});
 
 export default {

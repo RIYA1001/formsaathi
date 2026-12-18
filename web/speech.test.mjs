@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import speech from './api/speech.mjs';
 import { loadForm } from './forms.mjs';
 import { locales, tr } from './i18n.mjs';
-import { finalTranscript, knownTerm, questionReadout, spokenChoices } from './language.mjs';
+import { finalTranscript, languageCodes, knownTerm, questionReadout, spokenChoices } from './language.mjs';
 
 const url='https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform';
 
@@ -18,13 +18,17 @@ test('protected form redirects surface a handoff without following Google sign-i
 });
 
 test('all selectable speech languages produce a real PCM WAV',async()=>{
-  const texts={en:'What is your name?',hi:'आपका नाम क्या है?',gu:'તમારું નામ શું છે?',es:'¿Cómo se llama?',fr:'Quel est votre nom ?'};
+  const texts={en:'What is your name?',hi:'आपका नाम क्या है?',gu:'તમારું નામ શું છે?',es:'¿Cómo se llama?',fr:'Quel est votre nom ?',
+    bn:'আপনার নাম কী?',mr:'तुमचे नाव काय?',ta:'உங்கள் பெயர் என்ன?',te:'మీ పేరు ఏమిటి?',
+    kn:'ನಿಮ್ಮ ಹೆಸರೇನು?',ml:'നിങ്ങളുടെ പേര് എന്താണ്?',pa:'ਤੁਹਾਡਾ ਨਾਮ ਕੀ ਹੈ?',ur:'آپ کا نام کیا ہے؟',
+    ne:'तपाईंको नाम के हो?',ar:'ما اسمك؟',de:'Wie heißen Sie?',it:'Come ti chiami?',pt:'Como você se chama?',
+    nl:'Hoe heet je?',ru:'Как вас зовут?',tr:'Adınız nedir?',id:'Siapa nama Anda?',vi:'Bạn tên gì?',ja:'お名前は何ですか。',zh:'你叫什么名字？'};
   const request=(language)=>new Request('http://localhost/api/speech',{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({language,text:texts[language]??texts.en})
+    body:JSON.stringify({language,text:texts[language]??'Unsupported language'})
   });
   assert.equal((await speech.fetch(request('unsupported'))).status,422);
-  for(const language of locales){
+  for(const language of Object.keys(languageCodes)){
     const response=await speech.fetch(request(language));
     assert.equal(response.status,200,language);
     assert.equal(response.headers.get('content-type'),'audio/wav');
