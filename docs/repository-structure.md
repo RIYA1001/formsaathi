@@ -6,7 +6,7 @@
 | --- | --- |
 | [`extension/`](../extension/) | WXT and TypeScript Chrome extension. The content script discovers and fills form fields. The side panel handles language selection, voice, answer review, and confirmation. |
 | [`translation/`](../translation/) | FastAPI service for question localization, answer translation, speech recognition, and text-to-speech. |
-| [`web/`](../web/) | Standalone sample-question walkthrough served by Node.js. Its server proxies API requests from the walkthrough. |
+| [`web/`](../web/) | Dynamic public Google Forms application with a browser controller, TypeScript parser and server routes. npm start builds and serves the application. |
 | [`compose.yaml`](../compose.yaml) | Defines the `web`, `extension`, `api`, and `ollama` services. |
 | [`.env.example`](../.env.example) | Shows the default Ollama URL for API use outside Compose. Compose sets its own URL for the `api` service. |
 

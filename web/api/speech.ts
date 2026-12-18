@@ -1,12 +1,13 @@
 import createEspeak from 'espeak-ng';
-import { limitedText } from '../forms.mjs';
+import { languages } from '../language.mts';
+import { limitedText } from '../forms.mts';
 
 let busy = false;
-const voices = {en:'en',hi:'hi',gu:'gu',es:'es',fr:'fr',bn:'bn',mr:'mr',ta:'ta',te:'te',kn:'kn',ml:'ml',pa:'pa',ur:'ur',ne:'ne',ar:'ar',de:'de',it:'it',pt:'pt-br',nl:'nl',ru:'ru',tr:'tr',id:'id',vi:'vi',ja:'ja',zh:'cmn'};
+const voices = Object.fromEntries(Object.keys(languages).map(code=>[code,code==='zh'?'cmn':code]));
 const reply = (error,status) => Response.json({error},{status,headers:{'Cache-Control':'no-store'}});
 
 export default {
-  async fetch(request) {
+  async fetch(request: Request): Promise<Response> {
     if (request.method !== 'POST') return reply('Use POST.',405);
     const origin = request.headers.get('origin');
     if (origin && origin !== new URL(request.url).origin) return reply('Use the FormSaathi page.',403);

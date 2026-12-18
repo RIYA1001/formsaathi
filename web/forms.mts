@@ -1,10 +1,32 @@
 import { createHash } from 'node:crypto';
 
-export class FormError extends Error {
-  constructor(message, status = 422, code) { super(message); this.status = status; this.code = code; }
+export interface Question {
+  id: string;
+  entry: number;
+  label: string;
+  instructions: string;
+  section: number;
+  type: string;
+  required: boolean;
+  options: string[];
+  reason?: string;
+}
+export interface Form {
+  title: string;
+  description: string;
+  sections: {title: string; description: string; page?: boolean}[];
+  questions: Question[];
+  blocked: boolean;
+  version?: string;
 }
 
-export function respondentUrl(input) {
+export class FormError extends Error {
+  status: number;
+  code?: string;
+  constructor(message: string, status = 422, code?: string) { super(message); this.status = status; this.code = code; }
+}
+
+export function respondentUrl(input: unknown) {
   let url;
   try { url = new URL(typeof input === 'string' ? input.trim() : ''); } catch { /* handled below */ }
   if (!url || url.origin !== 'https://docs.google.com' || url.username || url.password ||
@@ -14,7 +36,7 @@ export function respondentUrl(input) {
   return url.origin + url.pathname.replace(/\/$/, '');
 }
 
-export function parseForm(html) {
+export function parseForm(html: string) {
   if (/<form[^>]+action=["']https:\/\/accounts\.google\.com\//i.test(html))
     throw new FormError('Continue in Google Forms to sign in.',403,'OPEN_IN_GOOGLE');
   if (/id=["'](?:closedform|form-not-open)["']/i.test(html))
@@ -25,8 +47,8 @@ export function parseForm(html) {
   const rows = data?.[1]?.[1];
   if (!Array.isArray(rows) || rows.length > 250 || typeof data[3] !== 'string')
     throw new FormError('This form structure is unsupported.');
-  const sections = [{ title: '', description: '' }];
-  const questions = [];
+  const sections: Form["sections"] = [{ title: '', description: '' }];
+  const questions: Question[] = [];
   const types = {0:'text',1:'paragraph',2:'radio',3:'dropdown',4:'checkbox',9:'date',10:'time'};
   let branching = false;
   for (const row of rows) {
@@ -54,14 +76,14 @@ export function parseForm(html) {
   }
   if (!questions.length || new Set(questions.map(q=>q.id)).size !== questions.length)
     throw new FormError('No usable question structure was found.');
-  const form = { title: data[3], description: String(data[1][0] ?? ''), sections, questions,
+  const form: Form = { title: data[3], description: String(data[1][0] ?? ''), sections, questions,
     blocked: branching || /\bname=["']emailAddress["']/i.test(html) ||
       sections.some(s=>s.page) || questions.some(q=>q.required && q.type==='unsupported') };
   form.version = createHash('sha256').update(JSON.stringify(form)).digest('hex');
   return form;
 }
 
-export async function limitedText(response, limit) {
+export async function limitedText(response: {body: ReadableStream<Uint8Array> | null}, limit: number) {
   const reader = response.body?.getReader();
   if (!reader) throw new FormError('An empty response was received.');
   let size = 0;
@@ -115,7 +137,7 @@ export function encodeAnswers(form, answers) {
     const key = 'entry.'+q.entry;
     if (q.type === 'checkbox') {
       if (!Array.isArray(value) || !value.every(v=>q.options.includes(v))) invalid();
-      for (const choice of new Set(value)) params.append(key,choice);
+      for (const choice of new Set<string>(value)) params.append(key,choice);
       continue;
     }
     if (typeof value !== 'string' || !value.trim() || value.length > 8000) invalid();

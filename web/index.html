@@ -11,19 +11,24 @@
   <header class="site-header">
     <div class="top-bar">
       <a href="/" class="brand" id="home"><img class="brand-logo" width="36" height="36" alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23403a70%22%2F%3E%3Cpath%20d%3D%22M8%2017v6m6-12v18m6-23v28m6-23v18m6-12v6%22%20stroke%3D%22%23e0d8ff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">FormSaathi</a>
+      <button id="theme" type="button" class="secondary" aria-pressed="false" title="Switch theme" aria-label="Switch theme"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z"/></svg></button>
       <button id="menu-toggle" type="button" class="secondary" aria-label="Navigation menu" aria-controls="header-controls" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       <div id="header-controls">
       <nav class="site-nav" aria-label="Information">
-        <button type="button" id="about" aria-controls="dashboard-story" aria-expanded="false" aria-label="About FormSaathi" title="About FormSaathi" ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5q4-2 9 1 5-3 9-1v14q-5-2-9 1-5-3-9-1z M12 6v14"/></svg><span>About FormSaathi</span></button>
+
       </nav>
       <div class="toolbar">
       <label for="language" data-i18n="language">Language</label>
       <select id="language">
         <option value="en">English</option>
       </select>
-      <button id="theme" type="button" class="secondary" aria-pressed="false" title="Switch theme" aria-label="Switch theme"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z"/></svg></button>
+      <hr class="menu-divider">
+        <button type="button" id="about" aria-controls="dashboard-story" aria-expanded="false" aria-label="About FormSaathi" title="About FormSaathi" ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5q4-2 9 1 5-3 9-1v14q-5-2-9 1-5-3-9-1z M12 6v14"/></svg><span>About FormSaathi</span></button>
+      <hr class="menu-divider">
+
       <button id="help" class="secondary" title="How it works" aria-label="How it works"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3 M12 17h.01"/></svg><span data-i18n="help">How it works</span></button>
-      <button id="clear" class="secondary" data-i18n="clear" hidden>Clear session</button>
+      <hr class="menu-divider">
+      <button id="clear" class="secondary" title="Clear session" aria-label="Clear session" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span data-i18n="clear">Clear session</span></button>
       </div>
       </div>
     </div>
@@ -116,9 +121,9 @@
       </section>
       <section id="vision-view" class="story">
         <h1 tabindex="-1">One tool. More languages. More forms.</h1>
-        <p>Help people complete digital forms in their own language on the original website.</p>
+        <p>FormSaathi currently works with supported Google Forms fields. Our vision is to help people complete government services, job applications and other digital forms through the extension, directly on their original websites.</p>
         <ol class="story-grid workflow">
-          <li><h2>Validate Google Forms</h2><p>Test accents, field types, accuracy and setup with sample scholarship forms.</p></li>
+          <li><h2>Validate Google Forms</h2><p>Build on Google Forms support by validating accents, supported field types, accuracy and setup with sample applications.</p></li>
           <li><h2>Reach the first users</h2><p>Recruit about 100 applicants through colleges, student groups and local partners.</p></li>
           <li><h2>Expand worldwide</h2><p>Support more languages and accents across civic services, careers, exams, scholarships, loans and medical intake.</p></li>
         </ol>

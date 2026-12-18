@@ -1,7 +1,7 @@
-import { FormError, limitedText, loadForm, submitForm } from '../forms.mjs';
+import { FormError, limitedText, loadForm, submitForm } from '../forms.mts';
 
 export default {
-  async fetch(request) {
+  async fetch(request: Request): Promise<Response> {
     const reply = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
     try {
       if (request.method !== 'POST') return reply({error:'Use POST.'},405);

@@ -1,9 +1,9 @@
 import http from 'node:http';
 import { Readable } from 'node:stream';
 import { readFile } from 'node:fs/promises';
-import api from './api/forms.mjs';
-import speech from './api/speech.mjs';
-import language from './api/language.mjs';
+import api from './api/forms.ts';
+import speech from './api/speech.ts';
+import language from './api/language.ts';
 
 const routes=new Map([['/api/forms',api],['/api/speech',speech],['/api/language',language]]);
 
@@ -20,8 +20,8 @@ http.createServer(async (req,res) => {
       const controller = new AbortController();
       res.on('close',()=>controller.abort());
       const request = new Request(new URL(req.url,'http://'+req.headers.host),{
-        method:req.method,headers:req.headers,signal:controller.signal,
-        ...(req.method === 'POST' ? {body:Readable.toWeb(req),duplex:'half'} : {})
+        method:req.method,headers:Object.fromEntries(Object.entries(req.headers).filter(([,value])=>value!==undefined).map(([key,value])=>[key,Array.isArray(value)?value.join(', '):value])),signal:controller.signal,
+        ...(req.method === 'POST' ? {body:Readable.toWeb(req) as unknown as ReadableStream<Uint8Array>,duplex:'half'} : {})
       });
       const response = await routes.get(path).fetch(request);
       res.writeHead(response.status,Object.fromEntries(response.headers));

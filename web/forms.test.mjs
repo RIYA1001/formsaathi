@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { respondentUrl, parseForm, encodeAnswers, loadForm, submitForm } from './forms.mjs';
 import { browserTranslation, knownTerm, speechRecognition } from './language.mjs';
-import api from './api/forms.mjs';
+import api from './api/forms.js';
 
 const url='https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform';
 const row=(id,type, options=null, required=1, extra=[])=>[id,'Question '+id,null,type,[[id,options,required,...extra]]];

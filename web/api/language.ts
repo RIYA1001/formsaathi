@@ -1,6 +1,6 @@
-import { limitedText } from '../forms.mjs';
+import { limitedText } from '../forms.mts';
 
-import { languageCodes } from '../language.mjs';
+import { languageCodes } from '../language.mts';
 
 const supported = new Set(Object.keys(languageCodes));
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -12,7 +12,7 @@ const actions = {
 };
 
 export default {
-  async fetch(request) {
+  async fetch(request: Request): Promise<Response> {
     const url=new URL(request.url);
     const origin=request.headers.get('origin');
     if(origin && origin!==url.origin) return reply({error:'Use the FormSaathi page.'},403);

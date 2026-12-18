@@ -129,15 +129,17 @@ export function createVoice(ctx: Context) {
       if (id !== revision) return;
     }
     const voices = synth?.getVoices().filter(v => v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === lang()) ?? [];
-    const voice = voices.find(v => /natural|enhanced|premium/i.test(v.name)) ?? voices.find(v => v.default) ?? voices[0];
-    if (!voice) return fallback();
+    const voice = voices.find(v => /natural|neural|enhanced|premium|wavenet/i.test(v.name)) ?? voices.find(v => v.default) ?? voices[0];
+    if (!voice || (lang() === 'gu' && !/natural|neural|enhanced|premium|wavenet/i.test(voice.name))) return fallback();
     const speech = new SpeechSynthesisUtterance(text);
     speech.voice = voice;
     el('listen').title = voice.name+' ('+voice.lang+')';
     speech.lang = voice.lang;
     speech.onstart = started;
     speech.onend = done;
-    speech.onerror = () => void fallback();
+    speech.onerror = (event) => {
+      if (id === revision && !['interrupted','canceled'].includes(event.error)) void fallback();
+    };
     window.speechSynthesis.speak(speech);
   }
   function numbered(choices: string[]) {

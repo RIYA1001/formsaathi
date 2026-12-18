@@ -18,7 +18,7 @@ Open these endpoints on the computer running Docker.
 | [`/health`](http://127.0.0.1:8000/health) | `api: true` means the API responds. `transcription: true` means the speech model file exists. |
 | [`/ready`](http://127.0.0.1:8000/ready) | `ready: true` means Ollama reports the translation model as available. |
 
-If a model is missing, follow the [model installation steps](installation-and-setup.md#4-install-the-voice-and-translation-models). Test playback by choosing **Listen to question** in each language in Chrome.
+If a model is missing, follow the [model installation steps](installation-and-setup.md#local-model-services). Test playback by choosing **Listen to question** in each language in Chrome.
 
 ## Missing extension build
 
@@ -34,7 +34,7 @@ After a rebuild, open `chrome://extensions`, click **Reload** on the FormSaathi 
 
 - If the side panel shows no questions, open a Google Forms respondent page and refresh the tab after loading or reloading the extension.
 - If recording fails, check that Chrome and your operating system allow microphone access. You can type the answer in the meantime.
-- If Gujarati playback fails after recreating the API container, repeat the Gujarati Python package installation in the [setup guide](installation-and-setup.md#4-install-the-voice-and-translation-models).
+- If Gujarati playback fails after recreating the API container, rebuild the API image and check the Gujarati model download in the [setup guide](installation-and-setup.md#local-model-services).
 - If translation is unavailable, check `/ready` and the API and Ollama logs. For text fields, you can review and enter an English answer manually.
 
 ## Pause or resume services

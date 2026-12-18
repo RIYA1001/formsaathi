@@ -30,10 +30,15 @@ remotely according to browser settings.
 The assisted pane has English, Hindi, Gujarati, Spanish, and French interface
 copy. It shows reviewed glossary entries when available and uses browser
 translation for other supported language pairs. Missing translations display
-the imported text with a notice. For Gujarati read-aloud without a compatible
-browser voice, FormSaathi sends only the displayed question text to its
-same-origin speech function. The eSpeak NG package (GPL-3.0-or-later)
-generates audio in memory without external inference or a key.
+the imported text with a notice. Listen prefers a matching natural browser voice. The optional configured service
+can provide neural Gujarati speech. A bounded eSpeak speech route remains
+available, but the current browser controller avoids the basic voice fallback.
+
+Shared parser, language and interface modules are TypeScript .mts sources.
+The API handlers are .ts sources. tsc compiles them into .compiled for Node
+and tests; browser language modules are copied to dist with the HTML, CSS and
+app.mjs controller. Vercel builds the api/*.ts handlers separately. Generated
+output is ignored by Git.
 
 Google sign-in remains in the original respondent tab. On a restricted form,
 FormSaathi offers a validated Google Forms link and explains how to use the
