@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import speech from './api/speech.mjs';
 import { loadForm } from './forms.mjs';
 import { locales, tr } from './i18n.mjs';
+import { finalTranscript, knownTerm, questionReadout, spokenChoices } from './language.mjs';
 
 const url='https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform';
 
@@ -16,19 +17,32 @@ test('protected form redirects surface a handoff without following Google sign-i
   assert.equal(calls,1);
 });
 
-test('Gujarati speech produces a real PCM WAV and rejects other languages',async()=>{
+test('all selectable speech languages produce a real PCM WAV',async()=>{
+  const texts={en:'What is your name?',hi:'आपका नाम क्या है?',gu:'તમારું નામ શું છે?',es:'¿Cómo se llama?',fr:'Quel est votre nom ?'};
   const request=(language)=>new Request('http://localhost/api/speech',{
     method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({language,text:'અરજદારનું પૂરું નામ જણાવો.'})
+    body:JSON.stringify({language,text:texts[language]??texts.en})
   });
-  assert.equal((await speech.fetch(request('en'))).status,422);
-  const response=await speech.fetch(request('gu'));
-  assert.equal(response.status,200);
-  assert.equal(response.headers.get('content-type'),'audio/wav');
-  const wav=Buffer.from(await response.arrayBuffer());
-  assert.equal(wav.toString('ascii',0,4),'RIFF');
-  assert.equal(wav.toString('ascii',8,12),'WAVE');
-  assert.ok(wav.length>1000);
+  assert.equal((await speech.fetch(request('unsupported'))).status,422);
+  for(const language of locales){
+    const response=await speech.fetch(request(language));
+    assert.equal(response.status,200,language);
+    assert.equal(response.headers.get('content-type'),'audio/wav');
+    const wav=Buffer.from(await response.arrayBuffer());
+    assert.equal(wav.toString('ascii',0,4),'RIFF');
+    assert.equal(wav.toString('ascii',8,12),'WAVE');
+    assert.ok(wav.length>1000);
+  }
+});
+
+test('read-aloud includes the last dropdown option and preserves untranslated options',()=>{
+  const options=Array.from({length:65},(_,i)=>'Option '+(i+1));
+  const parts=questionReadout({label:'Question',instructions:'Instructions',options},'fr',
+    value=>value==='Question'?'Une question':undefined);
+  assert.equal(parts.length,67);
+  assert.equal(parts[0],'Une question');
+  assert.equal(parts[1],'Instructions');
+  assert.equal(parts.at(-1),'65. Option 65');
 });
 
 test('the guide and review controls have copy in every locale',()=>{
@@ -38,3 +52,27 @@ test('the guide and review controls have copy in every locale',()=>{
   assert.notEqual(tr('fr','help'),tr('en','help'));
   assert.notEqual(tr('es','help'),tr('en','help'));
 });
+
+test('final dictation from an indexed browser result list preserves the last words',()=>{
+  const results={0:{0:{transcript:'first'},isFinal:true},1:{0:{transcript:'last words'},isFinal:true},
+    2:{0:{transcript:'unfinished'},isFinal:false},length:3};
+  assert.equal(finalTranscript(results),'first last words');
+});
+
+for(const [lang,second,and] of [
+  ['en','option two','and'],['hi','विकल्प दो','और'],['gu','વિકલ્પ બે','અને'],
+  ['es','opción dos','y'],['fr','option deux','et']
+]){
+  test(lang+' spoken labels, numbered dropdowns, and complete checkbox sets',()=>{
+    const lookup=option=>knownTerm(option,lang);
+    const options=['Identity Proof','Income Certificate','Caste Certificate'];
+    const q={type:'radio',options};
+    assert.deepEqual(spokenChoices(q,lookup(options[0])+'.',lang,lookup),[options[0]]);
+    assert.deepEqual(spokenChoices({...q,type:'dropdown'},second,lang,lookup),[options[1]]);
+    for(const join of [' ',' '+and+' ']){
+      assert.deepEqual(spokenChoices({...q,type:'checkbox'},options.map(lookup).join(join),lang,lookup),options);
+    }
+    assert.deepEqual(spokenChoices({...q,type:'checkbox'},lookup(options[0])+' unknown',lang,lookup),[]);
+    assert.deepEqual(spokenChoices(q,'same',lang,()=> 'same'),[]);
+  });
+}

@@ -16,7 +16,25 @@ For a form that requires sign-in, choose **Open original Google Form** in the
 handoff panel. Sign in there with an account the owner has authorized. Use
 the Chrome extension on the open form if installed, and submit from Google.
 
-Gujarati Listen uses a matching browser voice when one is installed.
-Otherwise the web application's eSpeak NG endpoint generates WAV audio from
-the localized question. If a translation is missing, the original question
-stays visible. Arbitrary Gujarati translation depends on browser support.
+Listen reads the question, instructions, and numbered options. With the
+optional language service connected, Gujarati prefers the existing neural
+Gujarati model. Otherwise it uses a matching browser voice or the basic
+eSpeak NG voice. The basic voice sounds less natural.
+
+For local development, set FORMSAATHI_LANGUAGE_API on the web **server** to the
+base URL of a running FormSaathi FastAPI service. Compose already supplies its
+internal API URL. Install the existing translation, transcription, and Gujarati
+voice models using the extension setup docs. The ready service can translate
+between English and Hindi, Gujarati, Spanish, or French, and adds an explicit
+alternate recording button when the multilingual transcription model exists.
+The standalone website still starts without these services.
+
+For a choice question, say the displayed option, its number, or several
+checkbox labels. After dictation finishes, check the selected controls and
+choose **Confirm answer**. If the words match several interpretations, the
+controls are cleared. You can edit the transcript or select the options.
+
+To check the web review flow, run `node qa/voice-review.mjs` from `web/`.
+It starts an isolated desktop Chrome profile and exercises recognition
+events, choice controls and confirmation in all five languages. Test the
+microphone separately in the Chrome profile you use for FormSaathi.

@@ -1,6 +1,101 @@
 export const languageCodes = { en:'en-IN', hi:'hi-IN', gu:'gu-IN', es:'es-ES', fr:'fr-FR' };
 export const speechRecognition = scope => scope.SpeechRecognition || scope.webkitSpeechRecognition;
 
+// Web Speech result lists are indexed DOM objects, including in older Chrome.
+export function finalTranscript(results) {
+  return Array.from(results).filter(result => result.isFinal)
+    .map(result => result[0]?.transcript?.trim()).filter(Boolean).join(' ');
+}
+
+const spokenNumbers = {
+  en:'one two three four five six seven eight nine ten',
+  hi:'एक दो तीन चार पाँच छह सात आठ नौ दस',
+  gu:'એક બે ત્રણ ચાર પાંચ છ સાત આઠ નવ દસ',
+  es:'uno dos tres cuatro cinco seis siete ocho nueve diez',
+  fr:'un deux trois quatre cinq six sept huit neuf dix'
+};
+const extraNumbers = {
+  en:'eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty',
+  hi:'ग्यारह|बारह|तेरह|चौदह|पंद्रह|सोलह|सत्रह|अठारह|उन्नीस|बीस',
+  gu:'અગિયાર|બાર|તેર|ચૌદ|પંદર|સોળ|સત્તર|અઢાર|ઓગણીસ|વીસ',
+  es:'once|doce|trece|catorce|quince|dieciséis|diecisiete|dieciocho|diecinueve|veinte',
+  fr:'onze|douze|treize|quatorze|quinze|seize|dix-sept|dix-huit|dix-neuf|vingt'
+};
+const optionPrefixes = {en:['option'], hi:['विकल्प','ऑप्शन','ऑप्शन नंबर'], gu:['વિકલ્પ','ઓપ્શન','ઓપ્શન નંબર'],
+  es:['opción','opción número'], fr:['option','option numéro']};
+const normalizeChoice = text => text.normalize('NFC').toLowerCase()
+  .replace(/\p{Script=Latin}+/gu,word=>word.normalize('NFD').replace(/\p{M}/gu,''))
+  .replace(/[०-९૦-૯]/gu, c => String(c.charCodeAt(0) - (c >= '૦' ? 0xae6 : 0x966)))
+  .replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+
+export function spokenChoices(question, transcript, lang, lookup) {
+  const text = normalizeChoice(transcript);
+  if (!text || !question.options.length) return [];
+  const aliases = new Map();
+  function alias(phrase, option) {
+    if (!phrase) return;
+    const key = normalizeChoice(phrase);
+    if (!key) return;
+    if (!aliases.has(key)) aliases.set(key,new Set());
+    aliases.get(key).add(option);
+  }
+  for (const option of question.options) {
+    alias(option,option);
+    alias(lookup(option),option);
+  }
+  // A literal option such as "10" takes priority over an unqualified index.
+  if (aliases.has(text)) return aliases.get(text).size===1 ? [...aliases.get(text)] : [];
+  const numbers = [...spokenNumbers[lang].split(' '), ...extraNumbers[lang].split('|')];
+  question.options.forEach((option,i) => {
+    for (const number of [String(i+1),numbers[i]].filter(Boolean)) {
+      alias(number,option);
+      for(const prefix of new Set(['option',...optionPrefixes[lang]]))alias(prefix+' '+number,option);
+    }
+  });
+  if (question.type !== 'checkbox') return aliases.get(text)?.size===1 ? [...aliases.get(text)] : [];
+  const connector = {en:'and',hi:'और',gu:'અને',es:'y',fr:'et'}[lang];
+  const words=text.split(' ');
+  if(words.length>250)return [];
+  // Retain at most two distinct interpretations per suffix. Accept only a
+  // complete, unique reading, including when labels contain a conjunction.
+  const paths=new Map([[words.length,[[]]]]);
+  for(let i=words.length-1;i>=0;i--){
+    const found=new Map();
+    for(let end=i+1;end<=words.length && found.size<2;end++){
+      const options=aliases.get(words.slice(i,end).join(' '));
+      if(!options)continue;
+      const next=words[end]===connector && end+1<words.length ? [end,end+1] : [end];
+      for(const j of next)for(const tail of paths.get(j)??[])for(const option of options){
+        const set=[...new Set([option,...tail])].sort();
+        found.set(JSON.stringify(set),set);
+        if(found.size>=2)break;
+      }
+    }
+    paths.set(i,[...found.values()].slice(0,2));
+  }
+  const matches=paths.get(0);
+  return matches.length===1 ? question.options.filter(o=>matches[0].includes(o)) : [];
+}
+
+export function questionReadout(question, language, lookup) {
+  const text = value => lookup(value) || value;
+  const numbering = new Intl.NumberFormat(language);
+  return [
+    text(question.label),
+    ...(question.instructions ? [text(question.instructions)] : []),
+    ...question.options.map((option,index)=>numbering.format(index+1)+'. '+text(option))
+  ];
+}
+
+export async function languageService(action, language, body, signal) {
+  const response=await fetch('/api/language?'+new URLSearchParams({action,language}),{
+    method:'POST', body:body instanceof Blob?body:JSON.stringify(body),
+    headers:{'Content-Type':body instanceof Blob?body.type:'application/json'},signal
+  });
+  if(!response.ok)throw Error('Language service unavailable');
+  return response;
+}
+
 // Provider contract: translate(text, sourceLanguage, targetLanguage, {signal}).
 export function browserTranslation(scope = globalThis) {
   return {
@@ -60,8 +155,37 @@ export function latinSuggestion(text) {
   });
 }
 
+const international = {
+  'student scholarship application form':['Solicitud de beca estudiantil','Demande de bourse étudiante'],
+  'apply for financial assistance to support your education.':['Solicita ayuda económica para tus estudios.','Demandez une aide financière pour vos études.'],
+  'this is a demonstration prototype for formsaathi, not an official government of india form. please use fictional information only.':['Este es un prototipo de demostración de FormSaathi, no un formulario oficial del Gobierno de la India. Usa solo datos ficticios.','Ceci est un prototype de démonstration de FormSaathi, pas un formulaire officiel du gouvernement indien. Utilisez uniquement des données fictives.'],
+  "applicant's full name":['Nombre completo del solicitante','Nom complet du demandeur'],
+  "father's / guardian's name":['Nombre del padre o tutor','Nom du père ou du tuteur'],
+  'date of birth':['Fecha de nacimiento','Date de naissance'],
+  'gender':['Género','Genre'], 'male':['Masculino','Masculin'], 'female':['Femenino','Féminin'],
+  'other':['Otro','Autre'], 'prefer not to say':['Prefiero no responder','Je préfère ne pas répondre'],
+  'residential address':['Dirección de residencia','Adresse de résidence'],
+  'state of residence':['Estado de residencia','État de résidence'],
+  "father's / guardian's occupation":['Profesión del padre o tutor','Profession du père ou du tuteur'],
+  'annual family income (₹)':['Ingresos familiares anuales (₹)','Revenu familial annuel (₹)'],
+  'enter the total yearly family income.':['Indica los ingresos anuales totales de la familia.','Indiquez le revenu annuel total du foyer.'],
+  'social category':['Categoría social','Catégorie sociale'],
+  'do you have a valid caste certificate?':['¿Tienes un certificado de casta válido?','Avez-vous un certificat de caste valide ?'],
+  'yes':['Sí','Oui'], 'no':['No','Non'], 'not applicable':['No aplicable','Sans objet'],
+  'current educational qualification':['Nivel de estudios actual','Niveau d’études actuel'],
+  'available supporting documents':['Documentos justificativos disponibles','Pièces justificatives disponibles'],
+  'identity proof':['Documento de identidad','Justificatif d’identité'],
+  'income certificate':['Certificado de ingresos','Attestation de revenus'],
+  'caste certificate':['Certificado de casta','Certificat de caste'],
+  'previous year marksheet':['Boletín de notas del año anterior','Relevé de notes de l’année précédente'],
+  'bonafide certificate':['Certificado de matrícula','Certificat de scolarité'],
+  'domicile certificate':['Certificado de domicilio','Attestation de domicile']
+};
+
 export function knownTerm(text, locale) {
   if (locale === 'en') return text;
+  const key = text.toLowerCase().replace(/[’‘]/g,"'").trim();
+  if (locale === 'es' || locale === 'fr') return international[key]?.[locale==='es'?0:1];
   if (locale !== 'hi' && locale !== 'gu') return undefined;
   const terms = {
     'date of birth':['जन्म तिथि','જન્મતારીખ'], 'gender':['लिंग','લિંગ'],
@@ -110,7 +234,6 @@ export function knownTerm(text, locale) {
     'obc':['अन्य पिछड़ा वर्ग (OBC)','અન્ય પછાત વર્ગ (OBC)'],
     'sc':['अनुसूचित जाति (SC)','અનુસૂચિત જાતિ (SC)'],'st':['अनुसूचित जनजाति (ST)','અનુસૂચિત જનજાતિ (ST)']
   };
-  const key = text.toLowerCase().replace(/[’‘]/g,"'").trim();
   const i = locale === 'hi' ? 0 : 1;
   if (key === "applicant's full name") return ['आवेदक का पूरा नाम','અરજદારનું પૂરું નામ'][i];
   return terms[key]?.[i];
