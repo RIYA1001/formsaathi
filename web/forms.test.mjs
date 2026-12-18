@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { respondentUrl, parseForm, encodeAnswers, loadForm, submitForm } from './forms.mjs';
-import { browserTranslation, knownTerm, speechRecognition } from './language.mjs';
-import api from './api/forms.js';
+import { respondentUrl, parseForm, encodeAnswers, loadForm, submitForm } from './forms.js';
+import { browserTranslation, knownTerm, speechRecognition } from './language.js';
+import * as api from './api/forms.js';
 
 const url='https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform';
 const row=(id,type, options=null, required=1, extra=[])=>[id,'Question '+id,null,type,[[id,options,required,...extra]]];
@@ -61,6 +61,6 @@ test('Hindi and Gujarati terms and unsupported browser providers',async()=>{
 });
 test('API rejects cross-origin and oversized input before fetching',async()=>{
   const req=(body,origin)=>new Request('http://localhost/api/forms',{method:'POST',headers:{'Content-Type':'application/json',origin},body});
-  assert.equal((await api.fetch(req('{}','https://elsewhere.test'))).status,403);
-  assert.equal((await api.fetch(req(' '.repeat(64001),'http://localhost'))).status,413);
+  assert.equal((await api.handleRequest(req('{}','https://elsewhere.test'))).status,403);
+  assert.equal((await api.handleRequest(req(' '.repeat(64001),'http://localhost'))).status,413);
 });

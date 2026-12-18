@@ -8,5 +8,5 @@ for(const file of ['index.html','styles.css','app.mjs']) {
   await copyFile(new URL(file,import.meta.url),new URL(file,output));
   await copyFile(new URL(file,import.meta.url),new URL(file,runtime));
 }
-for(const file of ['language.mjs','i18n.mjs'])
+for(const file of ['language.js','i18n.js'])
   await copyFile(new URL(file,runtime),new URL(file,output));

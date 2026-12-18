@@ -34,7 +34,7 @@ the imported text with a notice. Listen prefers a matching natural browser voice
 can provide neural Gujarati speech. A bounded eSpeak speech route remains
 available, but the current browser controller avoids the basic voice fallback.
 
-Shared parser, language and interface modules are TypeScript .mts sources.
+Shared parser, language and interface modules are TypeScript .ts sources.
 The API handlers are .ts sources. tsc compiles them into .compiled for Node
 and tests; browser language modules are copied to dist with the HTML, CSS and
 app.mjs controller. Vercel builds the api/*.ts handlers separately. Generated

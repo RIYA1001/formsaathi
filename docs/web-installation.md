@@ -23,7 +23,7 @@ voices, dictation and translation pairs. English manual entry is always availabl
 TypeScript sources use .mts for shared modules and .ts for API handlers.
 The build compiles them into .compiled for the local server and tests, then
 exports browser assets into dist. app.mjs remains the browser controller.
-i18n.mts contains interface copy. Imported form data is fetched dynamically.
+i18n.ts contains interface copy. Imported form data is fetched dynamically.
 
 npm start builds before starting .compiled/server.mts.
 npm test builds before running the parser and language regression tests.

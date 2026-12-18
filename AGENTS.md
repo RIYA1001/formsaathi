@@ -13,14 +13,14 @@
 
 ## Architecture and ownership
 
-- **web/index.html, styles.css, i18n.mts** define the responsive layout and
+- **web/index.html, styles.css, i18n.ts** define the responsive layout and
   interface translations. The original imported text stays in its own pane.
   The assisted pane uses the selected language and falls back to original
   text when a translation is unavailable.
-- **web/app.mjs, language.mts** manage session drafts, review, browser speech,
+- **web/app.mjs, language.ts** manage session drafts, review, browser speech,
   localization, and transliteration. Preserve edits when changing language.
   Cancel pending work on question changes, reset, and navigation.
-- **web/forms.mts, api/forms.ts** parse public respondent pages, normalize
+- **web/forms.ts, api/forms.ts** parse public respondent pages, normalize
   field identifiers, and assemble submitted answers. Keep the origin and
   path allowlist, bounded requests, explicit redirect handling, validation,
   and response receipt checks. Never execute imported HTML.
@@ -42,7 +42,7 @@ Use Node.js 22. From **web/** run npm ci, npm run typecheck, npm test, and npm s
 The default port is 3000. Vercel's root directory is **web/** and its static
 output is **web/dist**. npm start builds TypeScript into **web/.compiled** before running the Node server.
 Keep **.compiled**, **dist** and **node_modules** out of Git. The browser controller
-**app.mjs** and verification runners remain JavaScript. **i18n.mts** is required
+**app.mjs** and verification runners remain JavaScript. **i18n.ts** is required
 interface copy. Form questions and answers must come from the real form session.
 The website starts without Docker, API credentials,
 or the extension's models.
