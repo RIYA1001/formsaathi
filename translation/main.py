@@ -75,9 +75,15 @@ async def translate(data: Translation):
             result = response.json()["message"]["content"].strip()
     except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
         raise HTTPException(503, "Check docker compose logs api ollama, or enter English manually.")
+    # Hindi/Gujarati transcripts can contain English identifiers. In Spanish
+    # and French an ordinary word also uses Latin script and should translate.
+    if data.source in ("hi", "gu"):
+        protected = re.findall(r"[A-Za-z]+", data.text)
+    else:
+        protected = re.findall(r"\b[\w.+-]+@[\w.-]+\.\w+\b|\b(?=\w*\d)(?=\w*[A-Za-z])\w+\b", data.text)
     if (not result or re.search(r"[\u0900-\u097f\u0a80-\u0aff]", re.sub(r"\d", "", result))
             or re.findall(r"\d+", text) != re.findall(r"\d+", result)
-            or any(word not in result for word in re.findall(r"[A-Za-z]+", data.text))):
+            or any(token not in result for token in protected)):
         raise HTTPException(422, "Could not preserve the original details. Enter the English answer manually.")
     return {"english": result}
 

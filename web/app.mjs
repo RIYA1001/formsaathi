@@ -1,4 +1,4 @@
-import { browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition } from './language.mjs';
+import { browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition, spokenChoices, finalTranscript } from './language.mjs';
 import { tr } from './i18n.mjs';
 
 const el = id => document.getElementById(id);
@@ -17,11 +17,11 @@ const localized = new Map();
 let form, index = 0, loading, job, recognizer, playing, audioURL, speaking = false, submitting = false, sent = false, resultError = '';
 let recorder, mic, recordTimer;
 let services = {configured:false,transcription:false};
-let previewURL;
+let recognitionTimer;
 
 async function checkLanguageService(){
   try{
-    const response=await fetch('/api/language',{cache:'no-store',signal:AbortSignal.timeout(3500)});
+    const response=await fetch('/api/language',{cache:'no-store',signal:AbortSignal.timeout(8000)});
     services=response.ok?await response.json():{configured:false,transcription:false};
   }catch{services={configured:false,transcription:false};}
   updateLocalRecord();
@@ -40,6 +40,8 @@ async function call(body, signal) {
   return data;
 }
 function stopVoice() {
+  clearTimeout(recognitionTimer);
+  lockAnswer(false);
   const old = recognizer;
   recognizer = undefined;
   try { old?.abort(); } catch { /* already closed */ }
@@ -57,6 +59,11 @@ function stopVoice() {
   el('speak').textContent=t('speak');
 }
 function cancelWork() { job?.abort(); job = undefined; stopVoice(); }
+function lockAnswer(locked){
+  const disabled=locked || !form || current().type==='unsupported';
+  el('accept').disabled=disabled;
+  el('prepare').disabled=disabled;
+}
 function screen(id) {
   for (const name of ['onboard','workspace','review-page','result']) el(name).hidden=name!==id;
   el('clear').hidden=id==='onboard';
@@ -75,12 +82,6 @@ function reset() {
 el('clear').onclick=reset;
 el('help').onclick=()=>el('guide').showModal();
 el('close-guide').onclick=()=>el('guide').close();
-function loadPreview(){el('google-frame').src=previewURL;}
-el('open-preview').onclick=()=>{if(previewURL){loadPreview();el('google-viewer').showModal();}};
-el('refresh-viewer').onclick=loadPreview;
-el('close-viewer').onclick=()=>el('google-viewer').close();
-el('google-viewer').onclose=()=>el('google-frame').removeAttribute('src');
-
 function interfaceLanguage() {
   document.documentElement.lang=language();
   for(const node of document.querySelectorAll('[data-i18n]')) node.textContent=t(node.dataset.i18n);
@@ -92,9 +93,6 @@ function showGoogleHandoff(value) {
     (url.origin==='https://docs.google.com' && /^\/forms\/(?:u\/\d+\/)?d\/(?:e\/)?[A-Za-z0-9_-]{16,200}\/viewform\/?$/.test(url.pathname)) ||
     (url.origin==='https://forms.gle' && /^\/[A-Za-z0-9]{6,100}\/?$/.test(url.pathname)))) return false;
   el('handoff-link').href=url.origin+url.pathname;
-  el('google-signin').href=el('handoff-link').href;
-  previewURL=url.origin==='https://docs.google.com'?url.origin+url.pathname+'?embedded=true':undefined;
-  el('open-preview').hidden=!previewURL;
   el('handoff').hidden=false;
   return true;
 }
@@ -110,7 +108,7 @@ el('loader').onsubmit=async event=>{
     form=result; index=0; drafts.clear(); localized.clear(); render(true); status(''); void translateView();
   } catch(error) {
     if (controller.signal.aborted) notice('cancelled');
-    else if(showGoogleHandoff(url) && error.code==='OPEN_IN_GOOGLE') status('');
+    else if(error.code==='OPEN_IN_GOOGLE' && showGoogleHandoff(url)) status('');
     else status(language()==='en'?error.message:t('loadError'));
   }
   finally {loading=undefined; el('load').disabled=false; el('cancel').hidden=true;}
@@ -235,9 +233,15 @@ function save(accepted=false) {
   const choices=[...el('answer').querySelectorAll('input:checked')].map(i=>i.value);
   const value=q.type==='checkbox'?choices:el('english')?.value.trim() ?? choices[0] ?? '';
   drafts.set(q.id,{original:el('original').value,value,accepted});
+  el('support').textContent=q.reason?t('manualField'):accepted?t('confirmed'):'';
   progress(); return value;
 }
-for (const id of ['original','answer']) el(id).oninput=()=>{job?.abort(); save();};
+el('answer').oninput=()=>{cancelWork();save();};
+el('original').oninput=()=>{
+  cancelWork();
+  if(current().options.length)previewChoices(el('original').value);
+  else {el('english').value='';save();}
+};
 el('language').onchange=()=>{
   interfaceLanguage(); status(''); cancelWork();
   if(!form)return;
@@ -253,43 +257,47 @@ el('accept').onclick=()=>{
   save(true); el('support').textContent=t('confirmed'); notice('confirmed');
 };
 el('localize').onclick=()=>translateView(true);
+function previewChoices(text) {
+  const values=spokenChoices(current(),text,language(),label);
+  if(el('english')) el('english').value=values[0] ?? '';
+  else for(const field of el('answer').querySelectorAll('input')) field.checked=values.includes(field.value);
+  save();
+  notice(values.length?'checkAnswer':'chooseOriginal');
+}
+function receiveTranscript(text) {
+  el('original').value=text;
+  if(current().options.length) previewChoices(text);
+  else {
+    // A fresh transcript must never confirm a previous English draft.
+    el('english').value='';
+    save();
+    notice('checkAnswer');
+  }
+}
 el('prepare').onclick=async()=>{
   cancelWork(); const q=current(), text=el('original').value.trim(), lang=language();
   if(!text){notice('typeOrSpeak');return;}
-  if(q.options.length){
-    const get = part=>{
-      const key=part.trim().replace(/[।.!?]+$/u,'').toLowerCase();
-      const exact=q.options.filter(o=>[o,label(o)].some(v=>v?.toLowerCase()===key));
-      if(exact.length)return exact;
-      const digits=key.replace(/[०-९૦-૯]/gu,c=>String(c.charCodeAt(0)-(c>='૦'?0xae6:0x966)));
-      const number=/^(?:(?:option|विकल्प|વિકલ્પ)\s+)?(\d+)$/.exec(digits);
-      return number && q.options[Number(number[1])-1] ? [q.options[Number(number[1])-1]] : [];
-    };
-    const whole=get(text);
-    const parts=whole.length===1?[whole]:q.type==='checkbox'?text.split(/[,;]|\s+(?:and|और|અને)\s+/iu).map(get):[whole];
-    if(parts.every(p=>p.length===1)){
-      const values=parts.flat();
-      if(el('english')) el('english').value=values[0];
-      else for(const field of el('answer').querySelectorAll('input')) field.checked=values.includes(field.value);
-      save(); notice('checkAnswer');
-    }else notice('chooseOriginal');
-    return;
-  }
-  const target=el('english'), controller=new AbortController(); job=controller;
+  if(q.options.length){previewChoices(text);return;}
+  const controller=new AbortController(); job=controller;
   try {
     notice('translating');
     let value;
-    if(nameOrAddress(q.label)||['date','time','number','email'].includes(q.type))value=latinSuggestion(text);
+    if(lang==='en')value=text;
+    else if(nameOrAddress(q.label)||['date','time','number','email'].includes(q.type))value=latinSuggestion(text);
     else {
       try{value=await provider.translate(text,lang,'en',{signal:controller.signal});}
       catch(error){
-        if(!services.configured || controller.signal.aborted)throw error;
-        const response=await languageService('translate',lang,{source:lang,target:'en',question:q.label,field_type:q.type,text},controller.signal);
+        if(!services.configured)await checkLanguageService();
+        if(!services.configured)throw error;
+        if(controller.signal.aborted)throw error;
+        const response=await languageService('translate',lang,{source:lang,target:'en',question:q.label,field_type:q.type,text},
+          AbortSignal.any([controller.signal,AbortSignal.timeout(305000)]));
         value=(await response.json()).english;
         if(typeof value!=='string'||!value.trim()||value.length>8000)throw Error('Invalid translation');
       }
     }
     if(controller.signal.aborted)return;
+    const target=el('english');
     target.value=value;
     if(!target.value){notice('enterAnswer');return;}
     save(); notice('checkAnswer');
@@ -358,33 +366,65 @@ el('listen').onclick=async()=>{
   };
   speakPart(0);
 };
+let finishRecognition;
 el('speak').onclick=()=>{
-  if(recognizer){if(speaking){recognizer.stop();speaking=false;notice('transcribing');}return;}
+  if(recognizer){if(speaking)finishRecognition();return;}
   const Recognition=speechRecognition(window);
-  if(!Recognition){notice('speechError');return;}
+  if(!Recognition){notice('browserSpeechLanguage');return;}
   cancelWork();
-  const instance=new Recognition(); recognizer=instance;
-  instance.lang=languageCodes[language()]; instance.interimResults=false;
-  instance.onstart=()=>{if(recognizer===instance){speaking=true;el('speak').textContent=t('done');notice('listening');}};
-  let received=false, failed=false;
+  const instance=new Recognition();
+  recognizer=instance;
+  lockAnswer(true);
+  instance.lang=languageCodes[language()];
+  instance.interimResults=false;
+  instance.continuous=true;
+  let received=false;
+  function finish(message){
+    if(recognizer!==instance)return;
+    clearTimeout(recognitionTimer);
+    recognizer=undefined;
+    lockAnswer(false);
+    speaking=false;
+    el('speak').textContent=t('speak');
+    notice(message);
+  }
+  const reviewMessage=()=>!received?'noTranscript':
+    current().options.length&&!draft().value.length?'chooseOriginal':'checkAnswer';
+  finishRecognition=()=>{
+    speaking=false;
+    notice('transcribing');
+    clearTimeout(recognitionTimer);
+    recognitionTimer=setTimeout(()=>{finish(reviewMessage());instance.abort();},5000);
+    try{instance.stop();}catch{finish('speechError');}
+  };
+  instance.onstart=()=>{
+    if(recognizer!==instance)return;
+    speaking=true;
+    el('speak').textContent=t('done');
+    notice('listening');
+    clearTimeout(recognitionTimer);
+    recognitionTimer=setTimeout(finishRecognition,60000);
+  };
   instance.onresult=event=>{
     if(recognizer!==instance)return;
-    const transcript=[...event.results].filter(r=>r.isFinal).map(r=>r[0].transcript).join(' ').trim();
-    if(transcript){received=true;el('original').value=transcript;save();notice('checkAnswer');}
+    const transcript=finalTranscript(event.results);
+    if(transcript){received=true;receiveTranscript(transcript);}
   };
-  instance.onerror=event=>{if(recognizer===instance){
-    failed=true;
-    notice(event.error==='not-allowed'?'browserSpeechDenied':event.error==='language-not-supported'?'browserSpeechLanguage':'speechError');
-  }};
-  instance.onend=()=>{if(recognizer===instance){recognizer=undefined;el('speak').textContent=t('speak');if(!received&&!failed)notice('noTranscript');speaking=false;}};
-  try{instance.start();notice('openingMic');}catch{recognizer=undefined;notice('speechError');}
+  instance.onerror=event=>finish(event.error==='not-allowed'?'browserSpeechDenied':
+    event.error==='language-not-supported'?'browserSpeechLanguage':event.error==='no-speech'?'noTranscript':'speechError');
+  instance.onend=()=>{if(recognizer===instance)finish(reviewMessage());};
+  try{
+    notice('openingMic');
+    recognitionTimer=setTimeout(()=>{finish('speechError');instance.abort();},20000);
+    instance.start();
+  }catch{finish('speechError');}
 };
 el('local-record').onclick=async()=>{
   if(recorder?.state==='recording'){recorder.stop();return;}
   cancelWork();
   const controller=new AbortController();job=controller;
   const lang=language(), control=el('local-record');
-  control.disabled=true;notice('openingMic');
+  lockAnswer(true);control.disabled=true;notice('openingMic');
   let stream;
   try{
     stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -395,26 +435,26 @@ el('local-record').onclick=async()=>{
     active.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
     active.onerror=()=>{if(!controller.signal.aborted){cancelWork();notice('speechError');}};
     active.onstop=async()=>{
-      clearTimeout(recordTimer);
       stream.getTracks().forEach(track=>track.stop());
       if(controller.signal.aborted)return;
+      clearTimeout(recordTimer);
       recorder=undefined;mic=undefined;control.disabled=true;control.textContent=t('localRecord');notice('transcribing');
       try{
         const blob=new Blob(chunks,{type:active.mimeType});
         if(!blob.size){notice('noTranscript');return;}
-        const response=await languageService('transcribe',lang,blob,AbortSignal.any([controller.signal,AbortSignal.timeout(90000)]));
+        const response=await languageService('transcribe',lang,blob,AbortSignal.any([controller.signal,AbortSignal.timeout(200000)]));
         const {text}=await response.json();
         if(controller.signal.aborted)return;
-        if(typeof text==='string' && text.trim()){el('original').value=text;save();notice('checkAnswer');}
+        if(typeof text==='string' && text.trim()){receiveTranscript(text);}
         else notice('noTranscript');
       }catch{if(!controller.signal.aborted)notice('speechError');}
-      finally{if(!controller.signal.aborted)control.disabled=false;}
+      finally{if(!controller.signal.aborted){control.disabled=false;lockAnswer(false);}}
     };
     active.start();control.textContent=t('done');control.disabled=false;notice('listening');
     recordTimer=setTimeout(()=>{if(active.state==='recording')active.stop();},60000);
   }catch{
     stream?.getTracks().forEach(track=>track.stop());
-    if(!controller.signal.aborted){control.disabled=false;notice('browserSpeechDenied');}
+    if(!controller.signal.aborted){control.disabled=false;lockAnswer(false);notice('browserSpeechDenied');}
   }
 };
 function review() {

@@ -4,9 +4,9 @@ const supported = new Set(['en','hi','gu','es','fr']);
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const actions = {
   localize: {path:'/localize', limit:64_000, timeout:60_000},
-  translate: {path:'/translate', limit:48_000, timeout:60_000},
+  translate: {path:'/translate', limit:48_000, timeout:300_000},
   speech: {path:'/speech', limit:64_000, timeout:90_000},
-  transcribe: {path:'/transcribe', limit:4_000_000, timeout:90_000}
+  transcribe: {path:'/transcribe', limit:4_000_000, timeout:195_000}
 };
 
 export default {
@@ -18,7 +18,7 @@ export default {
     if(request.method==='GET') {
       if(!base)return reply({configured:false});
       try {
-        const response=await fetch(new URL('/health',base),{redirect:'error',signal:AbortSignal.timeout(2000)});
+        const response=await fetch(new URL('/health',base),{redirect:'error',signal:AbortSignal.timeout(6000)});
         const state=await response.json();
         return reply({configured:response.ok && state.api===true,transcription:state.transcription===true});
       } catch {return reply({configured:false});}

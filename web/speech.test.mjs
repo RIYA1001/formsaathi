@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import speech from './api/speech.mjs';
 import { loadForm } from './forms.mjs';
 import { locales, tr } from './i18n.mjs';
-import { questionReadout } from './language.mjs';
+import { finalTranscript, knownTerm, questionReadout, spokenChoices } from './language.mjs';
 
 const url='https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform';
 
@@ -52,3 +52,27 @@ test('the guide and review controls have copy in every locale',()=>{
   assert.notEqual(tr('fr','help'),tr('en','help'));
   assert.notEqual(tr('es','help'),tr('en','help'));
 });
+
+test('final dictation from an indexed browser result list preserves the last words',()=>{
+  const results={0:{0:{transcript:'first'},isFinal:true},1:{0:{transcript:'last words'},isFinal:true},
+    2:{0:{transcript:'unfinished'},isFinal:false},length:3};
+  assert.equal(finalTranscript(results),'first last words');
+});
+
+for(const [lang,second,and] of [
+  ['en','option two','and'],['hi','विकल्प दो','और'],['gu','વિકલ્પ બે','અને'],
+  ['es','opción dos','y'],['fr','option deux','et']
+]){
+  test(lang+' spoken labels, numbered dropdowns, and complete checkbox sets',()=>{
+    const lookup=option=>knownTerm(option,lang);
+    const options=['Identity Proof','Income Certificate','Caste Certificate'];
+    const q={type:'radio',options};
+    assert.deepEqual(spokenChoices(q,lookup(options[0])+'.',lang,lookup),[options[0]]);
+    assert.deepEqual(spokenChoices({...q,type:'dropdown'},second,lang,lookup),[options[1]]);
+    for(const join of [' ',' '+and+' ']){
+      assert.deepEqual(spokenChoices({...q,type:'checkbox'},options.map(lookup).join(join),lang,lookup),options);
+    }
+    assert.deepEqual(spokenChoices({...q,type:'checkbox'},lookup(options[0])+' unknown',lang,lookup),[]);
+    assert.deepEqual(spokenChoices(q,'same',lang,()=> 'same'),[]);
+  });
+}

@@ -1,6 +1,82 @@
 export const languageCodes = { en:'en-IN', hi:'hi-IN', gu:'gu-IN', es:'es-ES', fr:'fr-FR' };
 export const speechRecognition = scope => scope.SpeechRecognition || scope.webkitSpeechRecognition;
 
+// Web Speech result lists are indexed DOM objects, including in older Chrome.
+export function finalTranscript(results) {
+  return Array.from(results).filter(result => result.isFinal)
+    .map(result => result[0]?.transcript?.trim()).filter(Boolean).join(' ');
+}
+
+const spokenNumbers = {
+  en:'one two three four five six seven eight nine ten',
+  hi:'एक दो तीन चार पाँच छह सात आठ नौ दस',
+  gu:'એક બે ત્રણ ચાર પાંચ છ સાત આઠ નવ દસ',
+  es:'uno dos tres cuatro cinco seis siete ocho nueve diez',
+  fr:'un deux trois quatre cinq six sept huit neuf dix'
+};
+const extraNumbers = {
+  en:'eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty',
+  hi:'ग्यारह|बारह|तेरह|चौदह|पंद्रह|सोलह|सत्रह|अठारह|उन्नीस|बीस',
+  gu:'અગિયાર|બાર|તેર|ચૌદ|પંદર|સોળ|સત્તર|અઢાર|ઓગણીસ|વીસ',
+  es:'once|doce|trece|catorce|quince|dieciséis|diecisiete|dieciocho|diecinueve|veinte',
+  fr:'onze|douze|treize|quatorze|quinze|seize|dix-sept|dix-huit|dix-neuf|vingt'
+};
+const optionPrefixes = {en:['option'], hi:['विकल्प','ऑप्शन','ऑप्शन नंबर'], gu:['વિકલ્પ','ઓપ્શન','ઓપ્શન નંબર'],
+  es:['opción','opción número'], fr:['option','option numéro']};
+const normalizeChoice = text => text.normalize('NFC').toLowerCase()
+  .replace(/\p{Script=Latin}+/gu,word=>word.normalize('NFD').replace(/\p{M}/gu,''))
+  .replace(/[०-९૦-૯]/gu, c => String(c.charCodeAt(0) - (c >= '૦' ? 0xae6 : 0x966)))
+  .replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+
+export function spokenChoices(question, transcript, lang, lookup) {
+  const text = normalizeChoice(transcript);
+  if (!text || !question.options.length) return [];
+  const aliases = new Map();
+  function alias(phrase, option) {
+    if (!phrase) return;
+    const key = normalizeChoice(phrase);
+    if (!key) return;
+    if (!aliases.has(key)) aliases.set(key,new Set());
+    aliases.get(key).add(option);
+  }
+  for (const option of question.options) {
+    alias(option,option);
+    alias(lookup(option),option);
+  }
+  // A literal option such as "10" takes priority over an unqualified index.
+  if (aliases.has(text)) return aliases.get(text).size===1 ? [...aliases.get(text)] : [];
+  const numbers = [...spokenNumbers[lang].split(' '), ...extraNumbers[lang].split('|')];
+  question.options.forEach((option,i) => {
+    for (const number of [String(i+1),numbers[i]].filter(Boolean)) {
+      alias(number,option);
+      for(const prefix of new Set(['option',...optionPrefixes[lang]]))alias(prefix+' '+number,option);
+    }
+  });
+  if (question.type !== 'checkbox') return aliases.get(text)?.size===1 ? [...aliases.get(text)] : [];
+  const connector = {en:'and',hi:'और',gu:'અને',es:'y',fr:'et'}[lang];
+  const words=text.split(' ');
+  if(words.length>250)return [];
+  // Retain at most two distinct interpretations per suffix. Accept only a
+  // complete, unique reading, including when labels contain a conjunction.
+  const paths=new Map([[words.length,[[]]]]);
+  for(let i=words.length-1;i>=0;i--){
+    const found=new Map();
+    for(let end=i+1;end<=words.length && found.size<2;end++){
+      const options=aliases.get(words.slice(i,end).join(' '));
+      if(!options)continue;
+      const next=words[end]===connector && end+1<words.length ? [end,end+1] : [end];
+      for(const j of next)for(const tail of paths.get(j)??[])for(const option of options){
+        const set=[...new Set([option,...tail])].sort();
+        found.set(JSON.stringify(set),set);
+        if(found.size>=2)break;
+      }
+    }
+    paths.set(i,[...found.values()].slice(0,2));
+  }
+  const matches=paths.get(0);
+  return matches.length===1 ? question.options.filter(o=>matches[0].includes(o)) : [];
+}
+
 export function questionReadout(question, language, lookup) {
   const text = value => lookup(value) || value;
   const numbering = new Intl.NumberFormat(language);

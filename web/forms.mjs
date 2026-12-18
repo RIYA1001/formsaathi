@@ -83,8 +83,14 @@ export async function loadForm(input, fetcher = fetch, signal) {
   let response;
   try {
     response = await fetcher(url, { redirect:'manual', signal: AbortSignal.any([AbortSignal.timeout(10000), ...(signal ? [signal] : [])]) });
-    if (response.status >= 300 && response.status < 400 || [401,403].includes(response.status))
-      throw new FormError('This form redirects or requires sign-in. Continue in Google Forms.',403,'OPEN_IN_GOOGLE');
+    if ([401,403].includes(response.status))
+      throw new FormError('Open the form in Google with an account that has access.',403,'OPEN_IN_GOOGLE');
+    if (response.status >= 300 && response.status < 400) {
+      const destination=URL.parse(response.headers.get('location') ?? '',url);
+      if(destination?.origin==='https://accounts.google.com')
+        throw new FormError('Google requires you to open this form with an authorized account.',403,'OPEN_IN_GOOGLE');
+      throw new FormError('This link redirects. Open the form in Google and copy its current respondent link.');
+    }
     if (!response.ok) throw new FormError('Google could not provide this form. Check that it is public and accepting answers.', 502);
     const html = await limitedText(response, 2_000_000);
     const form = parseForm(html);

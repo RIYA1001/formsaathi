@@ -29,7 +29,12 @@ between English and Hindi, Gujarati, Spanish, or French, and adds an explicit
 alternate recording button when the multilingual transcription model exists.
 The standalone website still starts without these services.
 
-For forms Google allows to be embedded, the handoff offers a Google-hosted
-preview inside FormSaathi. Sign in in the original tab first, then reload the
-preview. If Google requires a top-level tab, use the original form. FormSaathi
-cannot see or fill the cross-origin preview.
+For a choice question, say the displayed option, its number, or several
+checkbox labels. After dictation finishes, check the selected controls and
+choose **Confirm answer**. If the words match several interpretations, the
+controls are cleared. You can edit the transcript or select the options.
+
+To check the web review flow, run `node qa/voice-review.mjs` from `web/`.
+It starts an isolated desktop Chrome profile and exercises recognition
+events, choice controls and confirmation in all five languages. Test the
+microphone separately in the Chrome profile you use for FormSaathi.

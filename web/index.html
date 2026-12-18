@@ -24,23 +24,25 @@
     <ol class="steps"><li data-i18n="step1"></li><li data-i18n="step2"></li><li data-i18n="step3"></li><li data-i18n="step4"></li></ol>
     <div class="note"><p data-i18n="privacy"></p><p data-i18n="restricted"></p></div>
   </dialog>
-  <dialog id="google-viewer" class="google-viewer" aria-labelledby="viewer-title">
-    <div class="split"><h2 id="viewer-title" data-i18n="openGoogle"></h2><button id="close-viewer" class="secondary" data-i18n="close"></button></div>
-    <p data-i18n="embedHelp"></p>
-    <div class="actions"><a id="google-signin" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a><button id="refresh-viewer" class="secondary" data-i18n="reloadPreview"></button></div>
-    <iframe id="google-frame" title="Google Forms" referrerpolicy="no-referrer" sandbox="allow-forms allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
-  </dialog>
   <main>
     <section id="onboard" class="hero">
-      <div class="intro"><h1 data-i18n="headline">Complete forms in your own words.</h1><p data-i18n="intro"></p></div>
+      <div class="intro"><div class="voice-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><h1 data-i18n="headline">Complete forms in your own words.</h1><p data-i18n="intro"></p></div>
       <div class="card load-card">
         <h2 data-i18n="loadTitle">Open a form</h2>
         <form id="loader"><label for="url" data-i18n="formLink">Google Forms respondent link</label>
           <input id="url" type="url" required value="https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform">
           <div class="actions"><button id="load" data-i18n="load">Load form</button><button type="button" id="cancel" class="secondary" data-i18n="cancel" hidden>Cancel loading</button></div>
         </form>
-        <div id="handoff" class="note" hidden><h3 data-i18n="handoffTitle"></h3><p data-i18n="restricted"></p><div class="actions"><button id="open-preview" data-i18n="previewGoogle" hidden></button><a id="handoff-link" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a></div></div>
+        <div id="handoff" class="note" hidden><h3 data-i18n="handoffTitle"></h3><p data-i18n="signedForm"></p><div class="actions"><a id="handoff-link" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a></div></div>
       </div>
+      <section class="mission" aria-label="About FormSaathi" lang="en">
+        <h2>Speak naturally. Complete forms independently.</h2>
+        <p>Use the website for public Google Forms, or open the Chrome extension beside the original form to answer in the language you speak.</p>
+        <details open><summary>Why voice-first forms matter</summary><p>Formal language, unfamiliar date formats and small dropdowns can make an online application hard to complete alone. Speaking and reviewing an answer gives applicants another way through scholarship, job and civic forms.</p></details>
+        <details><summary>From conversation to completed fields</summary><ol><li>Choose a question and your language.</li><li>Listen to the question and choices. Speak or type.</li><li>Check the transcript and proposed English answer or selected options.</li><li>Edit, retry or confirm the value.</li><li>Review before submitting. In the extension, submit directly in Google Forms. Complete uploads manually.</li></ol></details>
+        <details><summary>Trust and pilot targets</summary><p>Our pilot targets are 80 of 100 applicants completing a form independently and 95% of filled values matching confirmed answers. We also plan to track corrections, completion time and applicant feedback.</p><p>Use typing when speaking personal details could expose them. Check the proposed answer before confirming.</p></details>
+        <details><summary>Launch and vision</summary><p>First, validate accents and field types on scholarship forms. Next, recruit about 100 applicants through colleges and local partners. Longer term, expand to more languages and original websites, including exams, civic services and medical intake.</p></details>
+      </section>
     </section>
     <p id="load-status" class="status" role="status" aria-live="polite"></p>
     <section id="workspace" hidden>
