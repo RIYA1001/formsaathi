@@ -78,7 +78,7 @@ async function exercise(){
     await fetch('/report',{method:'POST',body:JSON.stringify(completed)});
   }catch(e){await fetch('/report',{method:'POST',body:JSON.stringify({error:e.message})});}
 }
-const root=new URL('../',import.meta.url);
+const root=new URL('../.compiled/',import.meta.url);
 const html=await readFile(new URL('index.html',root),'utf8');
 const profile=await mkdtemp(join(tmpdir(),'formsaathi-voice-qa-'));
 const report=Promise.withResolvers();
@@ -113,9 +113,9 @@ chrome.once('error',report.reject);
 let timeout;
 try{
   timeout=setTimeout(()=>report.reject(Error('Chrome UI check timed out')),60000);
-  const {languageCodes}=await import('../language.mjs');
+  const {languageCodes}=await import('../.compiled/language.mjs');
   assert.deepEqual(await report.promise,Object.keys(languageCodes));
-  console.log('Chrome passed recognition-event, choice preview and explicit confirmation checks in 25 languages.');
+  console.log('Chrome passed recognition-event, choice preview and explicit confirmation checks in '+Object.keys(languageCodes).length+' languages.');
 }finally{
   clearTimeout(timeout);
   const closed=new Promise(resolve=>chrome.once('close',resolve));

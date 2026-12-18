@@ -1,7 +1,7 @@
 # Web troubleshooting
 
 - If the link is rejected, use the public respondent link ending in
-  \`/viewform\` with a \`/forms/d/e/\` path. Private forms and edit URLs do not work.
+  `/viewform` with a `/forms/d/e/` path. Private forms and edit URLs do not work.
 - If loading fails, open the original form and check that it accepts
   responses without sign-in. Retry loading from FormSaathi.
 - If Speak fails, use Chrome on HTTPS or localhost, check microphone
@@ -40,9 +40,9 @@ checkbox labels. After dictation finishes, check the selected controls and
 choose **Confirm answer**. If the words match several interpretations, the
 controls are cleared. You can edit the transcript or select the options.
 
-To check the web review flow, run `node qa/voice-review.mjs` from `web/`.
+To check the web review flow, run `npm run build`, then `node qa/voice-review.mjs` from `web/`.
 It starts an isolated desktop Chrome profile and exercises recognition
-events, choice controls and confirmation in all 25 answer languages. Test the
+events, choice controls and confirmation in the configured answer languages. Test the
 microphone separately in the Chrome profile you use for FormSaathi.
 
 The additional answer languages use English interface labels. Availability

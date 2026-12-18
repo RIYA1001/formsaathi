@@ -2,10 +2,6 @@
 
 [Back to FormSaathi](../README.md)
 
-## Try the web walkthrough
-
-After [starting Docker](installation-and-setup.md#2-clone-the-repository-and-start-docker), open the [local web walkthrough](http://localhost:3000/) to try the sample question. To fill a field on a Google Form, open the Chrome extension.
-
 ## Fill a field on a Google Form
 
 Open a Google Forms respondent page in Chrome. You can practice with dummy details on the [sample Google Form](https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform) and leave it unsubmitted.

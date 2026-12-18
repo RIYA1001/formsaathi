@@ -1,4 +1,4 @@
-import { additionalLanguages, browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition, spokenChoices, finalTranscript } from './language.mjs';
+import { languages, selectVoice, naturalVoice, browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition, spokenChoices, finalTranscript } from './language.mjs';
 import { locales, tr } from './i18n.mjs';
 
 const el = id => document.getElementById(id);
@@ -128,11 +128,7 @@ document.addEventListener('click',event=>{
 matchMedia('(max-width:960px)').addEventListener('change',closeMenu);
 
 function matchingVoice(lang) {
-  const voices=(window.speechSynthesis?.getVoices() ?? []).filter(v=>
-    v.lang.replaceAll('_','-').split('-')[0].toLowerCase()===lang);
-  const rank=v=>(/natural|neural|premium|enhanced|wavenet/i.test(v.name)?8:0)
-    + (/google/i.test(v.name)?4:0) + (v.lang===languageCodes[lang]?2:0) + Number(v.default);
-  return voices.sort((a,b)=>rank(b)-rank(a))[0];
+  return selectVoice(window.speechSynthesis?.getVoices() ?? [],lang);
 }
 async function refreshLanguages(){
   const generation=++languageScan, Recognition=speechRecognition(window);
@@ -155,7 +151,7 @@ async function refreshLanguages(){
   if(generation!==languageScan)return;
   const selector=el('language'),previous=selector.value,codes=supported.filter(Boolean);
   if([...selector.options].map(o=>o.value).join()===codes.join())return;
-  const names={en:'English',hi:'हिन्दी',gu:'ગુજરાતી',es:'Español',fr:'Français',...additionalLanguages};
+  const names=Object.fromEntries(Object.entries(languages).map(([code,value])=>[code,value.name]));
   selector.replaceChildren(...codes.map(code=>new Option(names[code],code)));
   selector.value=codes.includes(previous)?previous:'en';
   if(selector.value!==previous)selector.dispatchEvent(new Event('change'));
@@ -368,7 +364,7 @@ el('prepare').onclick=async()=>{
     notice('translating');
     let value;
     if(lang==='en')value=text;
-    else if((nameOrAddress(q.label) && !Object.hasOwn(additionalLanguages,lang))||['date','time','number','email'].includes(q.type))value=latinSuggestion(text);
+    else if((nameOrAddress(q.label) && locales.includes(lang))||['date','time','number','email'].includes(q.type))value=latinSuggestion(text);
     else {
       try{value=await provider.translate(text,lang,'en',{signal:controller.signal});}
       catch(error){
@@ -428,13 +424,15 @@ el('listen').onclick=async()=>{
   }
   if(controller.signal.aborted)return;
   const voice=matchingVoice(lang);
-  if(!voice){await fallback();return;}
+  if(!voice || (lang==='gu' && services.gujaratiVoice && !naturalVoice(voice))){await fallback();return;}
   // A single very long native utterance can stop before the end of a dropdown.
   const speakPart=i=>{
     if(controller.signal.aborted||fellBack)return;
     if(i===parts.length){if(el('status').textContent===t('audioPlaying'))status('');return;}
     const utterance=new SpeechSynthesisUtterance(parts[i]);
     utterance.voice=voice;utterance.lang=voice.lang;
+    utterance.rate=1;utterance.pitch=1;
+    el('listen').title=voice.name+' ('+voice.lang+')';
     utterance.onstart=()=>{if(!controller.signal.aborted)notice('audioPlaying');};
     utterance.onend=()=>speakPart(i+1);
     utterance.onerror=event=>{if(!['interrupted','canceled'].includes(event.error))void fallback();};

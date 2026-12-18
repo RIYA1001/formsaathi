@@ -1,10 +1,10 @@
 # FormSaathi
 
-- \`web/\` is the standalone Node.js web product. Run \`npm start\`, \`npm test\`,
-  and \`npm run build\` from that directory. Vercel uses \`web/\` as its root.
-- \`extension/\` is the WXT Chrome extension. Run \`npm run compile\` and
-  \`npm run build\` there. Browser extension behavior is independent of the web UI.
-- \`translation/\` contains optional local speech and translation services for
+- `web/` is the standalone Node.js web product. Run `npm start`, `npm test`,
+  and `npm run build` from that directory. Vercel uses `web/` as its root.
+- `extension/` is the WXT Chrome extension. Run `npm run compile` and
+  `npm run build` there. Browser extension behavior is independent of the web UI.
+- `translation/` contains optional local speech and translation services for
   the extension. The live web app uses browser language capabilities.
 - Use public respondent URLs only. Never use a live Google Form for automated
   writes. Use a test form you own for submission QA and fictional data only.
@@ -13,18 +13,18 @@
 
 ## Architecture and ownership
 
-- **web/index.html, styles.css, i18n.mjs** define the responsive layout and
+- **web/index.html, styles.css, i18n.mts** define the responsive layout and
   interface translations. The original imported text stays in its own pane.
   The assisted pane uses the selected language and falls back to original
   text when a translation is unavailable.
-- **web/app.mjs, language.mjs** manage session drafts, review, browser speech,
+- **web/app.mjs, language.mts** manage session drafts, review, browser speech,
   localization, and transliteration. Preserve edits when changing language.
   Cancel pending work on question changes, reset, and navigation.
-- **web/forms.mjs, api/forms.mjs** parse public respondent pages, normalize
+- **web/forms.mts, api/forms.ts** parse public respondent pages, normalize
   field identifiers, and assemble submitted answers. Keep the origin and
   path allowlist, bounded requests, explicit redirect handling, validation,
   and response receipt checks. Never execute imported HTML.
-- **web/api/speech.mjs** produces Gujarati WAV audio via the pinned local
+- **web/api/speech.ts** produces Gujarati WAV audio via the pinned local
   eSpeak NG WASM package. Keep request sizes and concurrency bounded and
   avoid writing or logging text and audio. Bundle the WASM file on Vercel.
 - **extension/entrypoints/** contains the WXT background, content script,
@@ -38,9 +38,13 @@
 
 ## Run and verify
 
-Use Node.js 22. From **web/** run npm ci, npm test, npm run build, and npm start.
+Use Node.js 22. From **web/** run npm ci, npm run typecheck, npm test, and npm start.
 The default port is 3000. Vercel's root directory is **web/** and its static
-output is **web/dist**. The website starts without Docker, API credentials,
+output is **web/dist**. npm start builds TypeScript into **web/.compiled** before running the Node server.
+Keep **.compiled**, **dist** and **node_modules** out of Git. The browser controller
+**app.mjs** and verification runners remain JavaScript. **i18n.mts** is required
+interface copy. Form questions and answers must come from the real form session.
+The website starts without Docker, API credentials,
 or the extension's models.
 
 From **extension/** run npm ci, npm run compile, and npm run build. Load

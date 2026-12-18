@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import speech from './api/speech.mjs';
+import speech from './api/speech.js';
 import { loadForm } from './forms.mjs';
 import { locales, tr } from './i18n.mjs';
-import { finalTranscript, languageCodes, knownTerm, questionReadout, spokenChoices } from './language.mjs';
+import { selectVoice, finalTranscript, languageCodes, knownTerm, questionReadout, spokenChoices } from './language.mjs';
 
 const url='https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform';
 
@@ -21,8 +21,7 @@ test('all selectable speech languages produce a real PCM WAV',async()=>{
   const texts={en:'What is your name?',hi:'आपका नाम क्या है?',gu:'તમારું નામ શું છે?',es:'¿Cómo se llama?',fr:'Quel est votre nom ?',
     bn:'আপনার নাম কী?',mr:'तुमचे नाव काय?',ta:'உங்கள் பெயர் என்ன?',te:'మీ పేరు ఏమిటి?',
     kn:'ನಿಮ್ಮ ಹೆಸರೇನು?',ml:'നിങ്ങളുടെ പേര് എന്താണ്?',pa:'ਤੁਹਾਡਾ ਨਾਮ ਕੀ ਹੈ?',ur:'آپ کا نام کیا ہے؟',
-    ne:'तपाईंको नाम के हो?',ar:'ما اسمك؟',de:'Wie heißen Sie?',it:'Come ti chiami?',pt:'Como você se chama?',
-    nl:'Hoe heet je?',ru:'Как вас зовут?',tr:'Adınız nedir?',id:'Siapa nama Anda?',vi:'Bạn tên gì?',ja:'お名前は何ですか。',zh:'你叫什么名字？'};
+    ne:'तपाईंको नाम के हो?',ar:'ما اسمك؟',de:'Wie heißen Sie?',tr:'Adınız nedir?',id:'Siapa nama Anda?',vi:'Bạn tên gì?',ja:'お名前は何ですか。',zh:'你叫什么名字？'};
   const request=(language)=>new Request('http://localhost/api/speech',{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({language,text:texts[language]??'Unsupported language'})
@@ -80,3 +79,13 @@ for(const [lang,second,and] of [
     assert.deepEqual(spokenChoices(q,'same',lang,()=> 'same'),[]);
   });
 }
+
+test('voice selection uses the requested language and prefers neural pronunciation',()=>{
+  const english={name:'English Neural',lang:'en-IN'};
+  const hindi={name:'Hindi basic',lang:'hi-IN'};
+  const natural={name:'Hindi Natural',lang:'hi-IN'};
+  const robotic={name:'eSpeak Gujarati',lang:'gu-IN'};
+  assert.equal(selectVoice([english,hindi,natural],'hi'),natural);
+  assert.equal(selectVoice([english,robotic],'gu'),undefined);
+  assert.equal(selectVoice([english],'ta'),undefined);
+});

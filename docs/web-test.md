@@ -1,6 +1,6 @@
 # Web verification
 
-Run \`npm test\` from \`web\`. Then start the app and open it in desktop Chrome.
+Run `npm test` from `web`. Then start the app and open it in desktop Chrome.
 
 1. Load the prefilled public URL. Confirm the fetched scholarship title,
    required fields, dates, and option lists against the original.
