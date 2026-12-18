@@ -20,10 +20,12 @@ If it is missing after an extension update, reload FormSaathi at
 `chrome://extensions`, then refresh the form. You can also open the side
 panel from FormSaathi’s toolbar icon while the Google form is the active tab.
 
-Listen reads the question, instructions, and numbered options. With the
-optional language service connected, Gujarati prefers the existing neural
-Gujarati model. Otherwise it uses a matching browser voice or the basic
-eSpeak NG voice. The basic voice sounds less natural.
+Listen uses a browser voice for the chosen language. Natural and neural voices
+are preferred when available. Gujarati can use the configured neural Gujarati
+service if browser playback fails. English stays available for typing. Other
+languages appear when a matching voice, dictation path and translation in
+both directions are reported available. Browser language packs can require
+a first-use download. Microphone permission is still required to dictate.
 
 For local development, set FORMSAATHI_LANGUAGE_API on the web **server** to the
 base URL of a running FormSaathi FastAPI service. Compose already supplies its

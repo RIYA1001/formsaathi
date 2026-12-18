@@ -11,8 +11,14 @@ import assert from 'node:assert/strict';
 async function exercise(){
   const {knownTerm,languageCodes}=await import('/language.mjs');
   const by=id=>document.getElementById(id);
+  const synth=window.speechSynthesis;
+  Object.defineProperty(synth,'getVoices',{value:()=>Object.values(languageCodes).map(lang=>({name:'Test natural voice',lang}))});
+  let omitGerman=true;
+  window.Translator={availability:async pair=>omitGerman && pair.sourceLanguage==='de'?'unavailable':'available',
+    create:async()=>({translate:async text=>'Translated '+text,destroy(){}})};
   let mic;
   window.SpeechRecognition=class {
+    static async available(){return "available";}
     constructor(){mic=this;}
     start(){this.onstart();}
     stop(){this.onend();}
@@ -20,15 +26,23 @@ async function exercise(){
   };
   const completed=[];
   try{
-    document.querySelector('[data-view="problem"]').click();
+    synth.dispatchEvent(new Event('voiceschanged'));
+    await new Promise(r=>setTimeout(r,20));
+    if(by('language').querySelector('option[value="de"]'))throw Error('Missing translation offered');
+    omitGerman=false;synth.dispatchEvent(new Event('voiceschanged'));
+    await new Promise(r=>setTimeout(r,20));
+    by('menu-toggle').click();
+    if(getComputedStyle(by('header-controls')).display==='none')throw Error('Menu failed to open');
+    by('about').click();
     if(by('dashboard-story').hidden || !by('form-tools').hidden)throw Error('Dashboard navigation failed');
     by('theme').click();
     if(by('theme').getAttribute('aria-pressed') !== String(document.documentElement.dataset.theme==='dark'))throw Error('Theme state failed');
-    by('motion').click();
-    if(document.documentElement.dataset.motion!=='paused')throw Error('Animation pause failed');
-    document.querySelector('[data-view="forms"]').click();
+    by('home').click();
     by('loader').requestSubmit();
     while(by('workspace').hidden)await new Promise(r=>setTimeout(r,20));
+    by('language').value='de';by('language').dispatchEvent(new Event('change'));
+    await new Promise(r=>setTimeout(r,50));
+    if(![...by('question-picker').options].every(o=>o.text.includes('Translated Field')))throw Error('Unvisited questions missing translations');
     for(const lang of Object.keys(languageCodes)){
       by('language').value=lang;
       by('language').dispatchEvent(new Event('change'));
@@ -38,7 +52,7 @@ async function exercise(){
         nav.dispatchEvent(new Event('change'));
         by('speak').click();
         if(mic.lang!==languageCodes[lang])throw Error('Wrong recording language');
-        const transcript=type==='checkbox'?['Yes','No'].map(o=>knownTerm(o,lang) ?? o).join(' '):(knownTerm('No',lang) ?? '2');
+        const transcript=type==='checkbox'?'1 2':'2';
         mic.onresult({results:{length:1,0:{isFinal:true,0:{transcript}}}});
         if(!by('accept').disabled)throw Error('Confirmation available during dictation');
         by('speak').click();
@@ -76,7 +90,7 @@ const server=http.createServer(async(req,res)=>{
   if(req.url==='/api/forms'){
     res.setHeader('content-type','application/json');
     res.end(JSON.stringify({url:'https://docs.google.com/',title:'QA',description:'',sections:[{title:'',description:''}],
-      questions:['radio','dropdown','checkbox'].map((type,i)=>({id:String(i),type,label:'Gender',instructions:'',required:true,section:0,options:['Yes','No']}))}));
+      questions:['radio','dropdown','checkbox'].map((type,i)=>({id:String(i),type,label:'Field '+i,instructions:'',required:true,section:0,options:['Yes','No']}))}));
     return;
   }
   if(req.url==='/api/language'){res.end('{"configured":false}');return;}

@@ -3,32 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23403a70%22%2F%3E%3Cpath%20d%3D%22M8%2017v6m6-12v18m6-23v28m6-23v18m6-12v6%22%20stroke%3D%22%23e0d8ff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
   <title>FormSaathi | Your forms, your language</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <aside class="dashboard-sidebar">
-    <a href="/" class="brand"><span class="brand-mark" aria-hidden="true">F</span>FormSaathi</a>
-    <nav class="dashboard-nav" aria-label="Dashboard">
-      <button type="button" data-view="forms" aria-current="page">Forms</button>
-      <button type="button" data-view="problem">The problem</button>
-      <button type="button" data-view="solution">Our solution</button>
-      <button type="button" data-view="trust">Trust &amp; impact</button>
-      <button type="button" data-view="vision">Launch &amp; vision</button>
-    </nav>
-  </aside>
   <header class="site-header">
-    <div class="toolbar">
+    <div class="top-bar">
+      <a href="/" class="brand" id="home"><img class="brand-logo" width="36" height="36" alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%3E%3Crect%20width%3D%2240%22%20height%3D%2240%22%20rx%3D%2210%22%20fill%3D%22%23403a70%22%2F%3E%3Cpath%20d%3D%22M8%2017v6m6-12v18m6-23v28m6-23v18m6-12v6%22%20stroke%3D%22%23e0d8ff%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">FormSaathi</a>
+      <button id="menu-toggle" type="button" class="secondary" aria-label="Navigation menu" aria-controls="header-controls" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <div id="header-controls">
+      <nav class="site-nav" aria-label="Information">
+        <button type="button" id="about" aria-controls="dashboard-story" aria-expanded="false" aria-label="About FormSaathi" title="About FormSaathi" ><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5q4-2 9 1 5-3 9-1v14q-5-2-9 1-5-3-9-1z M12 6v14"/></svg><span>About FormSaathi</span></button>
+      </nav>
+      <div class="toolbar">
       <label for="language" data-i18n="language">Language</label>
       <select id="language">
-        <option value="en">English</option><option value="hi">हिन्दी</option><option value="gu">ગુજરાતી</option>
-        <option value="es">Español</option><option value="fr">Français</option>
-        <optgroup id="more-languages" label="Additional answer languages (English interface)"></optgroup>
+        <option value="en">English</option>
       </select>
-      <button id="motion" type="button" class="secondary">Pause animation</button>
-      <button id="theme" type="button" class="secondary" aria-pressed="false">Dark mode</button>
-      <button id="help" class="secondary" data-i18n="help">How it works</button>
+      <button id="theme" type="button" class="secondary" aria-pressed="false" title="Switch theme" aria-label="Switch theme"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z"/></svg></button>
+      <button id="help" class="secondary" title="How it works" aria-label="How it works"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3 M12 17h.01"/></svg><span data-i18n="help">How it works</span></button>
       <button id="clear" class="secondary" data-i18n="clear" hidden>Clear session</button>
+      </div>
+      </div>
     </div>
   </header>
   <dialog id="guide" aria-labelledby="guide-title">
@@ -47,7 +44,7 @@
           <input id="url" type="url" required value="https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform">
           <div class="actions"><button id="load" data-i18n="load">Load form</button><button type="button" id="cancel" class="secondary" data-i18n="cancel" hidden>Cancel loading</button></div>
         </form>
-        <div id="handoff" class="note" hidden><h3 data-i18n="handoffTitle"></h3><p data-i18n="signedForm"></p><p>After Google loads the questions, select <strong>Open FormSaathi</strong> on the form. If it is missing, reload the installed extension and refresh the form, or use Chrome’s Extensions menu.</p><div class="actions"><a id="handoff-link" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a></div></div>
+        <div id="handoff" class="note" hidden><h3 data-i18n="handoffTitle"></h3><p data-i18n="signedForm"></p><div class="actions"><a id="handoff-link" class="button-link" target="_blank" rel="noopener noreferrer" data-i18n="openGoogle"></a></div></div>
       </div>
       </div>
     </section>
@@ -62,11 +59,11 @@
           <p id="source-instructions" class="form-copy"></p><ol id="source-options"></ol></div>
         </section>
         <section class="card assisted-panel" aria-labelledby="assisted-heading">
-          <header class="assisted-head"><p id="assisted-heading" class="eyebrow" data-i18n="assistedForm"></p><button id="localize" class="secondary" data-i18n="translateForm"></button></header>
+          <header class="assisted-head"><p id="assisted-heading" class="eyebrow" data-i18n="assistedForm"></p><strong id="chosen"></strong></header>
           <div id="localized-copy"><h2 id="localized-title"></h2><p id="localized-description" class="form-copy"></p>
           <div class="step-picker"><label for="question-picker" data-i18n="questions"></label><nav id="navigator"></nav><p id="progress-label" class="field-meta"></p><progress id="progress" aria-labelledby="progress-label"></progress></div>
           <p id="warning" class="warning"></p>
-          <div class="divider"></div><p id="section" class="form-copy"></p>
+          </div></section><section class="card answer-panel"><div><p id="section" class="form-copy"></p>
           <h3 id="question" tabindex="-1"></h3><p id="required" class="field-meta"></p><p id="instructions" class="form-copy"></p><ol id="localized-options" hidden></ol></div>
           <p id="localized" class="field-meta"></p><p id="support" class="field-meta"></p>
           <div class="actions"><button id="listen" class="secondary" data-i18n="listen"></button><button id="speak" class="secondary" data-i18n="speak"></button><button id="local-record" class="secondary" data-i18n="localRecord" aria-describedby="local-audio-hint" hidden></button></div>
@@ -86,7 +83,7 @@
     <section id="result" class="card" hidden><h1 id="result-title"></h1><p id="result-message"></p><button id="retry" data-i18n="retry" hidden></button></section>
     </div>
     <div id="dashboard-story" hidden>
-      <section id="problem-view" class="story" hidden>
+      <section id="problem-view" class="story">
         <h1 tabindex="-1">Digital access should not depend on typing.</h1>
         <p>Even when forms are online, completing an application independently can be difficult.</p>
         <div class="story-grid">
@@ -96,7 +93,7 @@
         </div>
         <p>The same barriers recur in scholarships, civic services, jobs, exams, loans and medical intake.</p>
       </section>
-      <section id="solution-view" class="story" hidden>
+      <section id="solution-view" class="story">
         <h1 tabindex="-1">From conversation to completed fields.</h1>
         <p>For a public Google Form, start here. The Chrome extension works beside the original form, including forms you sign in to access.</p>
         <ol class="story-grid workflow">
@@ -107,7 +104,7 @@
           <li><h2>Fill &amp; review</h2><p>Confirm each supported field. In the extension, submit manually in Google Forms. Complete uploads and unsupported controls yourself.</p></li>
         </ol>
       </section>
-      <section id="trust-view" class="story" hidden>
+      <section id="trust-view" class="story">
         <h1 tabindex="-1">Measure independence.</h1>
         <p>Pilot targets</p>
         <div class="story-grid">
@@ -117,7 +114,7 @@
         </div>
         <article class="story-note"><h2>Privacy, security and accuracy</h2><p>Use private manual entry for sensitive fields and check each proposed value. Before wider release, test security, minimize permissions and document how browser and local services process answers.</p></article>
       </section>
-      <section id="vision-view" class="story" hidden>
+      <section id="vision-view" class="story">
         <h1 tabindex="-1">One tool. More languages. More forms.</h1>
         <p>Help people complete digital forms in their own language on the original website.</p>
         <ol class="story-grid workflow">

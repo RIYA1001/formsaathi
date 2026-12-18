@@ -40,7 +40,8 @@ async def ready():
 @app.get("/health")
 def health():
     from voice import model_path
-    return {"api": True, "transcription": (model_path / "model.bin").is_file()}
+    return {"api": True, "transcription": (model_path / "model.bin").is_file(),
+            "gujaratiVoice": (model_path.parent / "gujarati-tts/onnx/vocoder.onnx").is_file()}
 
 
 @app.post("/translate")

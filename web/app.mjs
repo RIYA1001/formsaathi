@@ -5,11 +5,11 @@ const el = id => document.getElementById(id);
 const provider = browserTranslation();
 const status = message => {
   const id=!el('workspace').hidden?'status':!el('review-page').hidden?'review-status':'load-status';
-  el(id).textContent=message;
+  el(id).textContent=message;el('status').classList.remove('processing');
 };
 const language = () => el('language').value;
 const t = key => tr(language(),key);
-const notice = key => status(t(key));
+const notice = key => {status(t(key));el('status').classList.toggle('processing',['transcribing','translating','audioLoading','openingMic'].includes(key));};
 const draft = () => drafts.get(form.questions[index].id) ?? {original:'',value:'',accepted:false};
 const current = () => form.questions[index];
 const drafts = new Map();
@@ -18,6 +18,9 @@ let form, index = 0, loading, job, recognizer, playing, audioURL, speaking = fal
 let recorder, mic, recordTimer;
 let services = {configured:false,transcription:false};
 let recognitionTimer;
+let languageScan=0;
+let localizationJob;
+const rejectedSpeech=new Set();
 
 async function checkLanguageService(){
   try{
@@ -25,12 +28,13 @@ async function checkLanguageService(){
     services=response.ok?await response.json():{configured:false,transcription:false};
   }catch{services={configured:false,transcription:false};}
   updateLocalRecord();
+  void refreshLanguages();
 }
 function updateLocalRecord(){
   el('local-record').hidden=!services.transcription || !form || current().type==='unsupported' || !window.MediaRecorder || !navigator.mediaDevices?.getUserMedia;
   el('local-audio-hint').hidden=el('local-record').hidden;
 }
-void checkLanguageService();
+window.addEventListener('load',checkLanguageService);
 window.setInterval(checkLanguageService,20000);
 
 async function call(body, signal) {
@@ -72,7 +76,7 @@ function screen(id) {
 }
 function reset() {
   if (submitting) return;
-  loading?.abort(); cancelWork(); drafts.clear(); localized.clear();
+  localizationJob?.abort(); loading?.abort(); cancelWork(); drafts.clear(); localized.clear();
   form=undefined; index=0; sent=false; resultError=''; screen('onboard'); status('');
   el('handoff').hidden=true;
   for (const id of ['summary','answer','navigator']) el(id).replaceChildren();
@@ -84,7 +88,10 @@ const theme = el('theme');
 function setTheme(dark) {
   root.dataset.theme=dark?'dark':'light';
   theme.setAttribute('aria-pressed',String(dark));
-  theme.textContent=dark?'Light mode':'Dark mode';
+  theme.title=dark?'Use light mode':'Use dark mode'; theme.setAttribute('aria-label',theme.title);
+  theme.querySelector('path').setAttribute('d',dark
+    ? 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19'
+    : 'M20 15a8 8 0 0 1-11-11 9 9 0 1 0 11 11z');
 }
 setTheme((localStorage.getItem('formsaathi-theme') ??
   (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark');
@@ -92,28 +99,69 @@ theme.onclick=()=>{
   setTheme(root.dataset.theme!=='dark');
   localStorage.setItem('formsaathi-theme',root.dataset.theme);
 };
-el('motion').onclick=()=>{
-  const paused=root.dataset.motion!=='paused';
-  root.dataset.motion=paused?'paused':'running';
-  el('motion').textContent=paused?'Play animation':'Pause animation';
-};
-const sections=[...document.querySelectorAll('[data-view]')];
-for(const button of sections)button.onclick=()=>{
-  const view=button.dataset.view, forms=view==='forms';
-  cancelWork();
-  el('form-tools').hidden=!forms;
-  el('dashboard-story').hidden=forms;
-  for(const tab of sections){
-    if(tab!==button)tab.removeAttribute('aria-current');
-    else tab.setAttribute('aria-current','page');
-    if(tab.dataset.view!=='forms')el(tab.dataset.view+'-view').hidden=tab!==button;
-  }
-  if(!forms)el(view+'-view').querySelector('h1').focus();
-};
-for(const [code,name] of Object.entries(additionalLanguages)){
-  el('more-languages').append(new Option(name,code));
+function showAbout(visible) {
+  el('form-tools').hidden=visible;
+  el('dashboard-story').hidden=!visible;
+  el('about').setAttribute('aria-expanded',String(visible));
+  window.scrollTo(0,0);
 }
-el('clear').onclick=()=>{sections[0].click();reset();};
+el('about').onclick=()=>{
+  const visible=el('dashboard-story').hidden;
+  cancelWork();
+  showAbout(visible);
+  if(visible)el('dashboard-story').querySelector('h1').focus();
+};
+el('home').onclick=event=>{
+  if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+  event.preventDefault();
+  showAbout(false);
+};
+const menu=el('menu-toggle');
+function closeMenu(){menu.setAttribute('aria-expanded','false');}
+menu.onclick=()=>menu.setAttribute('aria-expanded',String(menu.getAttribute('aria-expanded')!=='true'));
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape' && menu.getAttribute('aria-expanded')==='true'){closeMenu();menu.focus();}
+});
+document.addEventListener('click',event=>{
+  if(!event.target.closest('.top-bar') || event.target.closest('#about,#home,#clear,#help'))closeMenu();
+});
+matchMedia('(max-width:960px)').addEventListener('change',closeMenu);
+
+function matchingVoice(lang) {
+  const voices=(window.speechSynthesis?.getVoices() ?? []).filter(v=>
+    v.lang.replaceAll('_','-').split('-')[0].toLowerCase()===lang);
+  const rank=v=>(/natural|neural|premium|enhanced|wavenet/i.test(v.name)?8:0)
+    + (/google/i.test(v.name)?4:0) + (v.lang===languageCodes[lang]?2:0) + Number(v.default);
+  return voices.sort((a,b)=>rank(b)-rank(a))[0];
+}
+async function refreshLanguages(){
+  const generation=++languageScan, Recognition=speechRecognition(window);
+  const localMic=services.transcription && !!window.MediaRecorder && !!navigator.mediaDevices?.getUserMedia;
+  const supported=await Promise.all(Object.keys(languageCodes).map(async code=>{
+    if(code==='en')return code;
+    if(!matchingVoice(code) && !(code==='gu' && services.gujaratiVoice))return;
+    try{
+      if(!localMic && (rejectedSpeech.has(code) || !Recognition?.available ||
+          await Recognition.available({langs:[languageCodes[code]],processLocally:false,quality:'dictation'})!=='available'))return;
+      if(!services.translation){
+        if(!window.Translator)return;
+        const pairs=await Promise.all([[code,'en'],['en',code]].map(([sourceLanguage,targetLanguage])=>
+          window.Translator.availability({sourceLanguage,targetLanguage})));
+        if(!pairs.every(result=>['available','downloadable','downloading'].includes(result)))return;
+      }
+      return code;
+    }catch{return;}
+  }));
+  if(generation!==languageScan)return;
+  const selector=el('language'),previous=selector.value,codes=supported.filter(Boolean);
+  if([...selector.options].map(o=>o.value).join()===codes.join())return;
+  const names={en:'English',hi:'हिन्दी',gu:'ગુજરાતી',es:'Español',fr:'Français',...additionalLanguages};
+  selector.replaceChildren(...codes.map(code=>new Option(names[code],code)));
+  selector.value=codes.includes(previous)?previous:'en';
+  if(selector.value!==previous)selector.dispatchEvent(new Event('change'));
+}
+window.speechSynthesis?.addEventListener('voiceschanged',refreshLanguages);
+el('clear').onclick=()=>{showAbout(false);reset();};
 el('help').onclick=()=>el('guide').showModal();
 el('close-guide').onclick=()=>el('guide').close();
 function interfaceLanguage() {
@@ -170,39 +218,41 @@ function viewStrings() {
   return [form.title,...descriptionParts(),section.title,section.description,q.label,q.instructions,...q.options].filter(Boolean);
 }
 async function translateView(explicit=false) {
+  localizationJob?.abort();
   if(language()==='en' || !form || el('workspace').hidden) return;
   const lang=language(), controller=new AbortController();
-  const missing=[...new Set(viewStrings().filter(text=>!label(text)))];
+  const missing=[...new Set([...form.questions.map(q=>q.label),...viewStrings()].filter(text=>!label(text)))];
   if(!missing.length) { if(explicit) status(''); return; }
-  cancelWork(); job=controller;
+  localizationJob=controller;
   if(explicit) notice('translating');
   try {
     let useBrowser=true;
     if (!explicit) {
-      const available=await window.Translator?.availability({sourceLanguage:'en',targetLanguage:lang});
+      const available=await window.Translator?.availability({sourceLanguage:'en',targetLanguage:lang}).catch(()=>null);
       if (controller.signal.aborted) return;
-      useBrowser=available==='available';
-      if(!useBrowser&&!services.configured)return;
+      useBrowser=available==='available' || available==='downloadable' || available==='downloading';
+      if(!useBrowser&&!services.translation)return;
     }
-    let values;
-    if(useBrowser){
-      try{values=await provider.translateMany(missing,'en',lang,{signal:controller.signal});}
-      catch(error){if(!services.configured || controller.signal.aborted)throw error;}
-    }
-    if(!values){
-      values=[];
-      for(let i=0;i<missing.length;i+=20){
-        const texts=missing.slice(i,i+20);
-        const response=await languageService('localize',lang,{language:lang,texts},controller.signal);
-        const {translations}=await response.json();
-        if(!Array.isArray(translations)||translations.length!==texts.length||
-           !translations.every(value=>typeof value==='string'&&value.trim()))throw Error('Invalid translations');
-        values.push(...translations);
+    for(let i=0;i<missing.length;i+=20){
+      const texts=missing.slice(i,i+20);
+      let values;
+      if(useBrowser){
+        try{values=await provider.translateMany(texts,'en',lang,{signal:controller.signal});}
+        catch(error){if(!services.translation || controller.signal.aborted)throw error;useBrowser=false;}
       }
+      if(!values){
+        const response=await languageService('localize',lang,{language:lang,texts},controller.signal);
+        values=(await response.json()).translations;
+      }
+      if(controller.signal.aborted || language()!==lang)return;
+      if(!Array.isArray(values)||values.length!==texts.length||!values.every(v=>typeof v==='string'&&v.trim()))throw Error('Invalid translations');
+      texts.forEach((text,j)=>localized.set(lang+'|'+text,values[j]));
+      if(!el('workspace').hidden)progress();
     }
-    if(!controller.signal.aborted){
-      missing.forEach((text,i)=>localized.set(lang+'|'+text,values[i]));
-      render(); if(explicit)status('');
+    if(!controller.signal.aborted && !el('workspace').hidden && language()===lang){
+      const locked=el('accept').disabled;
+      render(); if(locked)lockAnswer(true);
+      if(explicit && el('status').textContent===t('translating'))status('');
     }
   }catch{if(explicit&&!controller.signal.aborted)notice('unavailable');}
 }
@@ -234,7 +284,7 @@ function render(focus=false) {
   el('original').value=d.original; el('original').disabled=!supported;
   el('speak').disabled=!supported; el('prepare').disabled=!supported;
   el('speak').textContent=t(speaking?'done':'speak');
-  el('accept').disabled=!supported; el('localize').disabled=language()==='en';
+  el('accept').disabled=!supported; el('chosen').textContent=el('language').selectedOptions[0].text;
   el('back').disabled=index===0; el('next').disabled=index===form.questions.length-1;
   const container=el('answer'); container.replaceChildren();
   if (q.options.length && supported) {
@@ -277,9 +327,10 @@ el('original').oninput=()=>{
   else {el('english').value='';save();}
 };
 el('language').onchange=()=>{
+  localizationJob?.abort();
   interfaceLanguage(); status(''); cancelWork();
   if(!form)return;
-  if(!el('workspace').hidden){render();void translateView();}
+  if(!el('workspace').hidden){render();void translateView(true);}
   else if(!el('review-page').hidden)renderReview();
   else if(!el('result').hidden)renderResult();
 };
@@ -290,7 +341,7 @@ el('accept').onclick=()=>{
   if ((!value.length && current().required) || input?.validity?.valid===false) {notice('enterAnswer');return;}
   save(true); el('support').textContent=t('confirmed'); notice('confirmed');
 };
-el('localize').onclick=()=>translateView(true);
+
 function previewChoices(text) {
   const values=spokenChoices(current(),text,language(),label);
   if(el('english')) el('english').value=values[0] ?? '';
@@ -317,7 +368,7 @@ el('prepare').onclick=async()=>{
     notice('translating');
     let value;
     if(lang==='en')value=text;
-    else if(nameOrAddress(q.label)||['date','time','number','email'].includes(q.type))value=latinSuggestion(text);
+    else if((nameOrAddress(q.label) && !Object.hasOwn(additionalLanguages,lang))||['date','time','number','email'].includes(q.type))value=latinSuggestion(text);
     else {
       try{value=await provider.translate(text,lang,'en',{signal:controller.signal});}
       catch(error){
@@ -362,21 +413,13 @@ el('listen').onclick=async()=>{
   const fallback=async()=>{
     if(controller.signal.aborted || fellBack)return;
     fellBack=true;
-    notice('audioLoading');
-    try {
-      const response=await fetch('/api/speech',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({text:readout,language:lang}),
-        signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])});
-      await playAudio(response,'basicVoice');
-    } catch {if(!controller.signal.aborted){stopVoice();notice('noVoice');}}
-  };
-  if(lang==='gu' && services.configured) {
+    if(lang!=='gu' || !services.gujaratiVoice){notice('noVoice');return;}
     notice('audioLoading');
     try{
-      const response=await languageService('speech',lang,{language:lang,text:readout},AbortSignal.any([controller.signal,AbortSignal.timeout(35000)]));
-      await playAudio(response,'audioPlaying');return;
-    }catch{if(controller.signal.aborted)return;}
-  }
+      const response=await languageService('speech',lang,{language:lang,text:readout},AbortSignal.any([controller.signal,AbortSignal.timeout(90000)]));
+      await playAudio(response,'audioPlaying');
+    }catch{if(!controller.signal.aborted)notice('noVoice');}
+  };
   if(synth && !synth.getVoices().length){
     await new Promise(resolve=>{
       const finish=()=>{clearTimeout(timeout);synth.removeEventListener('voiceschanged',finish);resolve();};
@@ -384,8 +427,7 @@ el('listen').onclick=async()=>{
     });
   }
   if(controller.signal.aborted)return;
-  const voices=synth?.getVoices().filter(v=>v.lang.split(/[-_]/)[0].toLowerCase()===lang) ?? [];
-  const voice=voices.find(v=>/natural|premium|enhanced/i.test(v.name)) ?? voices.find(v=>v.localService) ?? voices[0];
+  const voice=matchingVoice(lang);
   if(!voice){await fallback();return;}
   // A single very long native utterance can stop before the end of a dropdown.
   const speakPart=i=>{
@@ -404,7 +446,7 @@ let finishRecognition;
 el('speak').onclick=()=>{
   if(recognizer){if(speaking)finishRecognition();return;}
   const Recognition=speechRecognition(window);
-  if(!Recognition){notice('browserSpeechLanguage');return;}
+  if(!Recognition || rejectedSpeech.has(language())){if(!el('local-record').hidden)el('local-record').click();else notice('browserSpeechLanguage');return;}
   cancelWork();
   const instance=new Recognition();
   recognizer=instance;
@@ -444,8 +486,12 @@ el('speak').onclick=()=>{
     const transcript=finalTranscript(event.results);
     if(transcript){received=true;receiveTranscript(transcript);}
   };
-  instance.onerror=event=>finish(event.error==='not-allowed'?'browserSpeechDenied':
+  instance.onerror=event=>{
+    if(recognizer!==instance)return;
+    if(event.error==='language-not-supported'){rejectedSpeech.add(language());void refreshLanguages();}
+    finish(event.error==='not-allowed'?'browserSpeechDenied':
     event.error==='language-not-supported'?'browserSpeechLanguage':event.error==='no-speech'?'noTranscript':'speechError');
+  };
   instance.onend=()=>{if(recognizer===instance)finish(reviewMessage());};
   try{
     notice('openingMic');
