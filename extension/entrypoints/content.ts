@@ -180,8 +180,20 @@ export default defineContentScript({
 
     let previous = '';
     let timer: number | undefined;
+    const launcher = document.createElement('button');
+    launcher.type = 'button';
+    launcher.textContent = 'Open FormSaathi';
+    launcher.style.cssText = 'display:block;margin:12px auto;padding:10px 18px;border:1px solid #6150ae;border-radius:12px;background:#f5f1ff;color:#302064;font:600 14px system-ui;cursor:pointer';
+    launcher.onclick = async () => {
+      const opened = await browser.runtime.sendMessage({ type: 'formsaathi:open' }).catch(() => false);
+      if (!opened) launcher.textContent = 'Use FormSaathi in Chrome’s Extensions menu';
+    };
     function announceChanges() {
-      const next = JSON.stringify(questions());
+      const visibleQuestions = questions();
+      if (visibleQuestions.length && !launcher.isConnected && /\/viewform\/?$/.test(location.pathname)) {
+        document.querySelector('form [role=listitem]')?.closest('form')?.before(launcher);
+      }
+      const next = JSON.stringify(visibleQuestions);
       if (next === previous) return;
       previous = next;
       void browser.runtime.sendMessage({ type: 'formsaathi:changed' }).catch(() => undefined);
@@ -201,6 +213,7 @@ export default defineContentScript({
     announceChanges();
     ctx.onInvalidated(() => {
       observer.disconnect();
+      launcher.remove();
       window.clearTimeout(timer);
       browser.runtime.onMessage.removeListener(onMessage);
     });

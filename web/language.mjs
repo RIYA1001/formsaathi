@@ -1,4 +1,15 @@
-export const languageCodes = { en:'en-IN', hi:'hi-IN', gu:'gu-IN', es:'es-ES', fr:'fr-FR' };
+export const additionalLanguages = {
+  bn:'বাংলা', mr:'मराठी', ta:'தமிழ்', te:'తెలుగు', kn:'ಕನ್ನಡ', ml:'മലയാളം',
+  pa:'ਪੰਜਾਬੀ', ur:'اردو', ne:'नेपाली', ar:'العربية', de:'Deutsch', it:'Italiano',
+  pt:'Português', nl:'Nederlands', ru:'Русский', tr:'Türkçe', id:'Bahasa Indonesia',
+  vi:'Tiếng Việt', ja:'日本語', zh:'普通话'
+};
+export const languageCodes = {
+  en:'en-IN',hi:'hi-IN',gu:'gu-IN',es:'es-ES',fr:'fr-FR',bn:'bn-IN',mr:'mr-IN',
+  ta:'ta-IN',te:'te-IN',kn:'kn-IN',ml:'ml-IN',pa:'pa-IN',ur:'ur-IN',ne:'ne-NP',
+  ar:'ar-SA',de:'de-DE',it:'it-IT',pt:'pt-BR',nl:'nl-NL',ru:'ru-RU',tr:'tr-TR',
+  id:'id-ID',vi:'vi-VN',ja:'ja-JP',zh:'zh-CN'
+};
 export const speechRecognition = scope => scope.SpeechRecognition || scope.webkitSpeechRecognition;
 
 // Web Speech result lists are indexed DOM objects, including in older Chrome.
@@ -29,7 +40,12 @@ const normalizeChoice = text => text.normalize('NFC').toLowerCase()
   .replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
 
 export function spokenChoices(question, transcript, lang, lookup) {
-  const text = normalizeChoice(transcript);
+  const text = normalizeChoice(transcript.replace(/\p{Nd}/gu, digit => {
+    const code=digit.codePointAt(0);
+    let start=code;
+    while(/\p{Nd}/u.test(String.fromCodePoint(start-1)))start--;
+    return String((code-start)%10);
+  }));
   if (!text || !question.options.length) return [];
   const aliases = new Map();
   function alias(phrase, option) {
@@ -45,11 +61,11 @@ export function spokenChoices(question, transcript, lang, lookup) {
   }
   // A literal option such as "10" takes priority over an unqualified index.
   if (aliases.has(text)) return aliases.get(text).size===1 ? [...aliases.get(text)] : [];
-  const numbers = [...spokenNumbers[lang].split(' '), ...extraNumbers[lang].split('|')];
+  const numbers = [...(spokenNumbers[lang]?.split(' ') ?? []), ...(extraNumbers[lang]?.split('|') ?? [])];
   question.options.forEach((option,i) => {
     for (const number of [String(i+1),numbers[i]].filter(Boolean)) {
       alias(number,option);
-      for(const prefix of new Set(['option',...optionPrefixes[lang]]))alias(prefix+' '+number,option);
+      for(const prefix of new Set(['option',...(optionPrefixes[lang] ?? [])]))alias(prefix+' '+number,option);
     }
   });
   if (question.type !== 'checkbox') return aliases.get(text)?.size===1 ? [...aliases.get(text)] : [];

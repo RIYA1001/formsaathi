@@ -1,5 +1,5 @@
-import { browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition, spokenChoices, finalTranscript } from './language.mjs';
-import { tr } from './i18n.mjs';
+import { additionalLanguages, browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition, spokenChoices, finalTranscript } from './language.mjs';
+import { locales, tr } from './i18n.mjs';
 
 const el = id => document.getElementById(id);
 const provider = browserTranslation();
@@ -79,11 +79,45 @@ function reset() {
   el('original').value='';
   el('url').focus();
 }
-el('clear').onclick=reset;
+const root = document.documentElement;
+const theme = el('theme');
+function setTheme(dark) {
+  root.dataset.theme=dark?'dark':'light';
+  theme.setAttribute('aria-pressed',String(dark));
+  theme.textContent=dark?'Light mode':'Dark mode';
+}
+setTheme((localStorage.getItem('formsaathi-theme') ??
+  (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark');
+theme.onclick=()=>{
+  setTheme(root.dataset.theme!=='dark');
+  localStorage.setItem('formsaathi-theme',root.dataset.theme);
+};
+el('motion').onclick=()=>{
+  const paused=root.dataset.motion!=='paused';
+  root.dataset.motion=paused?'paused':'running';
+  el('motion').textContent=paused?'Play animation':'Pause animation';
+};
+const sections=[...document.querySelectorAll('[data-view]')];
+for(const button of sections)button.onclick=()=>{
+  const view=button.dataset.view, forms=view==='forms';
+  cancelWork();
+  el('form-tools').hidden=!forms;
+  el('dashboard-story').hidden=forms;
+  for(const tab of sections){
+    if(tab!==button)tab.removeAttribute('aria-current');
+    else tab.setAttribute('aria-current','page');
+    if(tab.dataset.view!=='forms')el(tab.dataset.view+'-view').hidden=tab!==button;
+  }
+  if(!forms)el(view+'-view').querySelector('h1').focus();
+};
+for(const [code,name] of Object.entries(additionalLanguages)){
+  el('more-languages').append(new Option(name,code));
+}
+el('clear').onclick=()=>{sections[0].click();reset();};
 el('help').onclick=()=>el('guide').showModal();
 el('close-guide').onclick=()=>el('guide').close();
 function interfaceLanguage() {
-  document.documentElement.lang=language();
+  document.documentElement.lang=locales.includes(language())?language():'en';
   for(const node of document.querySelectorAll('[data-i18n]')) node.textContent=t(node.dataset.i18n);
 }
 function showGoogleHandoff(value) {

@@ -13,12 +13,12 @@ app = FastAPI()
 app.include_router(voice_router)
 MODEL = "translategemma:4b"
 BASE = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-LANGUAGES = {"gu": "Gujarati", "hi": "Hindi", "es": "Spanish", "fr": "French"}
+LANGUAGES = {"hi":"Hindi","gu":"Gujarati","es":"Spanish","fr":"French","bn":"Bengali","mr":"Marathi","ta":"Tamil","te":"Telugu","kn":"Kannada","ml":"Malayalam","pa":"Punjabi","ur":"Urdu","ne":"Nepali","ar":"Arabic","de":"German","it":"Italian","pt":"Portuguese","nl":"Dutch","ru":"Russian","tr":"Turkish","id":"Indonesian","vi":"Vietnamese","ja":"Japanese","zh":"Mandarin Chinese"}
 PULL = "Run docker compose exec ollama ollama pull translategemma:4b."
 
 
 class Translation(BaseModel):
-    source: Literal["hi", "gu", "es", "fr"]
+    source: Literal["hi", "gu", "es", "fr", "bn", "mr", "ta", "te", "kn", "ml", "pa", "ur", "ne", "ar", "de", "it", "pt", "nl", "ru", "tr", "id", "vi", "ja", "zh"]
     target: Literal["en"]
     question: str = Field(max_length=2000)
     field_type: str = Field(max_length=100)
@@ -117,7 +117,7 @@ def romanize_name(match):
 
 
 class Labels(BaseModel):
-    language: Literal["hi", "gu", "es", "fr"]
+    language: Literal["hi", "gu", "es", "fr", "bn", "mr", "ta", "te", "kn", "ml", "pa", "ur", "ne", "ar", "de", "it", "pt", "nl", "ru", "tr", "id", "vi", "ja", "zh"]
     texts: list[str] = Field(min_length=1, max_length=64)
 
 

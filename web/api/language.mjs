@@ -1,6 +1,8 @@
 import { limitedText } from '../forms.mjs';
 
-const supported = new Set(['en','hi','gu','es','fr']);
+import { languageCodes } from '../language.mjs';
+
+const supported = new Set(Object.keys(languageCodes));
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const actions = {
   localize: {path:'/localize', limit:64_000, timeout:60_000},

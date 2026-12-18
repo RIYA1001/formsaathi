@@ -20,6 +20,13 @@ async function exercise(){
   };
   const completed=[];
   try{
+    document.querySelector('[data-view="problem"]').click();
+    if(by('dashboard-story').hidden || !by('form-tools').hidden)throw Error('Dashboard navigation failed');
+    by('theme').click();
+    if(by('theme').getAttribute('aria-pressed') !== String(document.documentElement.dataset.theme==='dark'))throw Error('Theme state failed');
+    by('motion').click();
+    if(document.documentElement.dataset.motion!=='paused')throw Error('Animation pause failed');
+    document.querySelector('[data-view="forms"]').click();
     by('loader').requestSubmit();
     while(by('workspace').hidden)await new Promise(r=>setTimeout(r,20));
     for(const lang of Object.keys(languageCodes)){
@@ -31,7 +38,7 @@ async function exercise(){
         nav.dispatchEvent(new Event('change'));
         by('speak').click();
         if(mic.lang!==languageCodes[lang])throw Error('Wrong recording language');
-        const transcript=type==='checkbox'?['Yes','No'].map(o=>knownTerm(o,lang)).join(' '):knownTerm('No',lang);
+        const transcript=type==='checkbox'?['Yes','No'].map(o=>knownTerm(o,lang) ?? o).join(' '):(knownTerm('No',lang) ?? '2');
         mic.onresult({results:{length:1,0:{isFinal:true,0:{transcript}}}});
         if(!by('accept').disabled)throw Error('Confirmation available during dictation');
         by('speak').click();
@@ -92,8 +99,9 @@ chrome.once('error',report.reject);
 let timeout;
 try{
   timeout=setTimeout(()=>report.reject(Error('Chrome UI check timed out')),60000);
-  assert.deepEqual(await report.promise,['en','hi','gu','es','fr']);
-  console.log('Chrome passed recognition-event, choice preview and explicit confirmation checks in five languages.');
+  const {languageCodes}=await import('../language.mjs');
+  assert.deepEqual(await report.promise,Object.keys(languageCodes));
+  console.log('Chrome passed recognition-event, choice preview and explicit confirmation checks in 25 languages.');
 }finally{
   clearTimeout(timeout);
   const closed=new Promise(resolve=>chrome.once('close',resolve));
