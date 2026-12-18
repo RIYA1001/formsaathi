@@ -25,6 +25,9 @@ determine which interaction languages are offered. English typing remains
 available. Review the prepared answer before confirming it.
 
 <!-- Add the web application screenshot here. -->
+<p align="center">
+  <img src="/formsaathi.png" alt="FormSaathi" />
+</p>
 
 The app fetches form questions and choices dynamically from the supplied URL.
 It supports common text, number, email, date, time and choice fields. Grids,
