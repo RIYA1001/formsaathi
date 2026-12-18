@@ -1,16 +1,16 @@
 import http from 'node:http';
 import { Readable } from 'node:stream';
 import { readFile } from 'node:fs/promises';
-import api from './api/forms.ts';
-import speech from './api/speech.ts';
-import language from './api/language.ts';
+import * as api from './api/forms.ts';
+import * as speech from './api/speech.ts';
+import * as language from './api/language.ts';
 
 const routes=new Map([['/api/forms',api],['/api/speech',speech],['/api/language',language]]);
 
 const files = new Map([
   ['/', ['index.html','text/html']], ['/index.html',['index.html','text/html']],
-  ['/app.mjs',['app.mjs','text/javascript']], ['/language.mjs',['language.mjs','text/javascript']],
-  ['/styles.css',['styles.css','text/css']], ['/i18n.mjs',['i18n.mjs','text/javascript']]
+  ['/app.mjs',['app.mjs','text/javascript']], ['/language.js',['language.js','text/javascript']],
+  ['/styles.css',['styles.css','text/css']], ['/i18n.js',['i18n.js','text/javascript']]
 ]);
 const port = Number(process.env.PORT || 3000);
 http.createServer(async (req,res) => {
@@ -23,7 +23,7 @@ http.createServer(async (req,res) => {
         method:req.method,headers:Object.fromEntries(Object.entries(req.headers).filter(([,value])=>value!==undefined).map(([key,value])=>[key,Array.isArray(value)?value.join(', '):value])),signal:controller.signal,
         ...(req.method === 'POST' ? {body:Readable.toWeb(req) as unknown as ReadableStream<Uint8Array>,duplex:'half'} : {})
       });
-      const response = await routes.get(path).fetch(request);
+      const response = await routes.get(path).handleRequest(request);
       res.writeHead(response.status,Object.fromEntries(response.headers));
       res.end(Buffer.from(await response.arrayBuffer()));
     } else if (req.method === 'GET' && files.has(path)) {

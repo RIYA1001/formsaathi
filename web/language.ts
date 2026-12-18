@@ -271,3 +271,11 @@ export function knownTerm(text, locale) {
   if (key === "applicant's full name") return ['आवेदक का पूरा नाम', 'અરજદારનું પૂરું નામ'][i];
   return terms[key]?.[i];
 }
+
+export async function responseJson(response: Response): Promise<Record<string, any>> {
+  let data;
+  try { data = await response.json(); }
+  catch { throw Error('FormSaathi service returned an unreadable response (HTTP '+response.status+'). Please retry.'); }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('FormSaathi service returned an invalid response. Please retry.');
+  return data;
+}

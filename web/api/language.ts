@@ -1,6 +1,7 @@
-import { limitedText } from '../forms.mts';
+import { nodeHandler } from '../http.ts';
+import { limitedText } from '../forms.ts';
 
-import { languageCodes } from '../language.mts';
+import { languageCodes } from '../language.ts';
 
 const supported = new Set(Object.keys(languageCodes));
 const reply = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
@@ -11,7 +12,7 @@ const actions = {
   transcribe: {path:'/transcribe', limit:4_000_000, timeout:195_000}
 };
 
-export default {
+const handler = {
   async fetch(request: Request): Promise<Response> {
     const url=new URL(request.url);
     const origin=request.headers.get('origin');
@@ -67,3 +68,6 @@ export default {
     }catch{return reply({error:'The optional language service did not respond.'},503);}
   }
 };
+
+export const handleRequest = handler.fetch;
+export default nodeHandler(handleRequest);

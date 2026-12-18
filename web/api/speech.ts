@@ -1,12 +1,13 @@
+import { nodeHandler } from '../http.ts';
 import createEspeak from 'espeak-ng';
-import { languages } from '../language.mts';
-import { limitedText } from '../forms.mts';
+import { languages } from '../language.ts';
+import { limitedText } from '../forms.ts';
 
 let busy = false;
 const voices = Object.fromEntries(Object.keys(languages).map(code=>[code,code==='zh'?'cmn':code]));
 const reply = (error,status) => Response.json({error},{status,headers:{'Cache-Control':'no-store'}});
 
-export default {
+const handler = {
   async fetch(request: Request): Promise<Response> {
     if (request.method !== 'POST') return reply('Use POST.',405);
     const origin = request.headers.get('origin');
@@ -31,3 +32,6 @@ export default {
     finally{busy=false;}
   }
 };
+
+export const handleRequest = handler.fetch;
+export default nodeHandler(handleRequest);

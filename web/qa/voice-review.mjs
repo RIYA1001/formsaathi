@@ -9,7 +9,7 @@ import {join} from 'node:path';
 import assert from 'node:assert/strict';
 
 async function exercise(){
-  const {knownTerm,languageCodes}=await import('/language.mjs');
+  const {knownTerm,languageCodes}=await import('/language.js');
   const by=id=>document.getElementById(id);
   const synth=window.speechSynthesis;
   Object.defineProperty(synth,'getVoices',{value:()=>Object.values(languageCodes).map(lang=>({name:'Test natural voice',lang}))});
@@ -98,7 +98,7 @@ const server=http.createServer(async(req,res)=>{
     res.setHeader('content-type','text/html; charset=utf-8');
     res.end(html.replace('</body>',`<script type="module">(${exercise.toString()})();</script></body>`));return;
   }
-  if(['/language.mjs','/app.mjs','/i18n.mjs','/styles.css'].includes(req.url)){
+  if(['/language.js','/app.mjs','/i18n.js','/styles.css'].includes(req.url)){
     res.setHeader('content-type',req.url.endsWith('.css')?'text/css':'text/javascript');
     res.end(await readFile(new URL(req.url.slice(1),root)));return;
   }
@@ -113,7 +113,7 @@ chrome.once('error',report.reject);
 let timeout;
 try{
   timeout=setTimeout(()=>report.reject(Error('Chrome UI check timed out')),60000);
-  const {languageCodes}=await import('../.compiled/language.mjs');
+  const {languageCodes}=await import('../.compiled/language.js');
   assert.deepEqual(await report.promise,Object.keys(languageCodes));
   console.log('Chrome passed recognition-event, choice preview and explicit confirmation checks in '+Object.keys(languageCodes).length+' languages.');
 }finally{

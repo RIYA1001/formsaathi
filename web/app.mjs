@@ -1,5 +1,5 @@
-import { languages, selectVoice, naturalVoice, browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition, spokenChoices, finalTranscript } from './language.mjs';
-import { locales, tr } from './i18n.mjs';
+import { responseJson, languages, selectVoice, naturalVoice, browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition, spokenChoices, finalTranscript } from './language.js';
+import { locales, tr } from './i18n.js';
 
 const el = id => document.getElementById(id);
 const provider = browserTranslation();
@@ -39,7 +39,7 @@ window.setInterval(checkLanguageService,20000);
 
 async function call(body, signal) {
   const res = await fetch('/api/forms',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
-  const data = await res.json();
+  const data = await responseJson(res);
   if (!res.ok) throw Object.assign(Error(data.error ?? t('loadError')),{code:data.code});
   return data;
 }

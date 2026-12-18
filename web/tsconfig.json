@@ -21,6 +21,7 @@
   "include": [
     "*.mts",
     "*.test.mjs",
-    "api/*.ts"
+    "api/*.ts",
+    "*.ts"
   ]
 }

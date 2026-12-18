@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import speech from './api/speech.js';
-import { loadForm } from './forms.mjs';
-import { locales, tr } from './i18n.mjs';
-import { selectVoice, finalTranscript, languageCodes, knownTerm, questionReadout, spokenChoices } from './language.mjs';
+import * as speech from './api/speech.js';
+import { loadForm } from './forms.js';
+import { locales, tr } from './i18n.js';
+import { selectVoice, finalTranscript, languageCodes, knownTerm, questionReadout, spokenChoices } from './language.js';
 
 const url='https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform';
 
@@ -26,9 +26,9 @@ test('all selectable speech languages produce a real PCM WAV',async()=>{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({language,text:texts[language]??'Unsupported language'})
   });
-  assert.equal((await speech.fetch(request('unsupported'))).status,422);
+  assert.equal((await speech.handleRequest(request('unsupported'))).status,422);
   for(const language of Object.keys(languageCodes)){
-    const response=await speech.fetch(request(language));
+    const response=await speech.handleRequest(request(language));
     assert.equal(response.status,200,language);
     assert.equal(response.headers.get('content-type'),'audio/wav');
     const wav=Buffer.from(await response.arrayBuffer());

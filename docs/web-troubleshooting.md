@@ -50,3 +50,12 @@ of browser dictation and translation varies by browser and language pair.
 Configure the optional FormSaathi model service for another path. Review the
 generated value before confirming, or edit it manually if a service is
 unavailable.
+
+## Vercel function errors
+
+A FUNCTION_INVOCATION_FAILED response means the platform could not run the API
+function. Check the deployment function logs for its underlying error. Deploy
+from the web root using the current api/*.ts Node entry points and shared .ts
+modules. Redeploy after changing source files. The local Node adapter tests
+exercise both endpoints, including JSON errors. With no configured optional
+backend, GET /api/language returns HTTP 200 with configured false.

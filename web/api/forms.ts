@@ -1,6 +1,7 @@
-import { FormError, limitedText, loadForm, submitForm } from '../forms.mts';
+import { nodeHandler } from '../http.ts';
+import { FormError, limitedText, loadForm, submitForm } from '../forms.ts';
 
-export default {
+const handler = {
   async fetch(request: Request): Promise<Response> {
     const reply = (body,status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
     try {
@@ -23,3 +24,6 @@ export default {
     }
   }
 };
+
+export const handleRequest = handler.fetch;
+export default nodeHandler(handleRequest);
