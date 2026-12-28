@@ -18,15 +18,18 @@ test('protected form redirects surface a handoff without following Google sign-i
 });
 
 test('all selectable speech languages produce a real PCM WAV',async()=>{
-  const texts={en:'What is your name?',hi:'आपका नाम क्या है?',gu:'તમારું નામ શું છે?',es:'¿Cómo se llama?',fr:'Quel est votre nom ?',
-    bn:'আপনার নাম কী?',mr:'तुमचे नाव काय?',ta:'உங்கள் பெயர் என்ன?',te:'మీ పేరు ఏమిటి?',
-    kn:'ನಿಮ್ಮ ಹೆಸರೇನು?',ml:'നിങ്ങളുടെ പേര് എന്താണ്?',pa:'ਤੁਹਾਡਾ ਨਾਮ ਕੀ ਹੈ?',ur:'آپ کا نام کیا ہے؟',
-    ne:'तपाईंको नाम के हो?',ar:'ما اسمك؟',de:'Wie heißen Sie?',tr:'Adınız nedir?',id:'Siapa nama Anda?',vi:'Bạn tên gì?',ja:'お名前は何ですか。',zh:'你叫什么名字？'};
+  assert.deepEqual(Object.keys(languageCodes),['en','hi','es','fr','ar','de','tr','id','vi','ja','zh']);
+  const texts={en:'What is your name?',hi:'आपका नाम क्या है?',es:'¿Cómo se llama?',fr:'Quel est votre nom ?',
+    ar:'ما اسمك؟',de:'Wie heißen Sie?',tr:'Adınız nedir?',id:'Siapa nama Anda?',vi:'Bạn tên gì?',ja:'お名前は何ですか。',zh:'你叫什么名字？'};
   const request=(language)=>new Request('http://localhost/api/speech',{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({language,text:texts[language]??'Unsupported language'})
   });
   assert.equal((await speech.handleRequest(request('unsupported'))).status,422);
+  for(const removed of ['gu','bn','mr','ta','te','kn','ml','pa','ur','ne']){
+    assert.equal(languageCodes[removed],undefined,removed);
+    assert.equal((await speech.handleRequest(request(removed))).status,422,removed);
+  }
   for(const language of Object.keys(languageCodes)){
     const response=await speech.handleRequest(request(language));
     assert.equal(response.status,200,language);
@@ -63,7 +66,7 @@ test('final dictation from an indexed browser result list preserves the last wor
 });
 
 for(const [lang,second,and] of [
-  ['en','option two','and'],['hi','विकल्प दो','और'],['gu','વિકલ્પ બે','અને'],
+  ['en','option two','and'],['hi','विकल्प दो','और'],
   ['es','opción dos','y'],['fr','option deux','et']
 ]){
   test(lang+' spoken labels, numbered dropdowns, and complete checkbox sets',()=>{
@@ -84,8 +87,8 @@ test('voice selection uses the requested language and prefers neural pronunciati
   const english={name:'English Neural',lang:'en-IN'};
   const hindi={name:'Hindi basic',lang:'hi-IN'};
   const natural={name:'Hindi Natural',lang:'hi-IN'};
-  const robotic={name:'eSpeak Gujarati',lang:'gu-IN'};
+  const robotic={name:'eSpeak Hindi',lang:'hi-IN'};
   assert.equal(selectVoice([english,hindi,natural],'hi'),natural);
-  assert.equal(selectVoice([english,robotic],'gu'),undefined);
-  assert.equal(selectVoice([english],'ta'),undefined);
+  assert.equal(selectVoice([english,robotic],'hi'),undefined);
+  assert.equal(selectVoice([english],'ar'),undefined);
 });

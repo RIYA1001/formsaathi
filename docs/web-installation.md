@@ -15,17 +15,25 @@ npm start
 ~~~
 
 Open http://localhost:3000. Set PORT before starting if needed. No .env file,
-Docker services or API keys are required. Languages depend on available browser
-voices, dictation and translation pairs. English manual entry is always available.
+Docker services, or API keys are required. English manual entry is always
+available.
+
+| Web language group | Candidate languages | Availability |
+| --- | --- | --- |
+| Base | English, Hindi | English typing remains available; voice and Hindi translation depend on browser capabilities or an optional service. |
+| International | Spanish, French, Arabic, German, Turkish, Indonesian, Vietnamese, Japanese, Mandarin Chinese | Shown only when matching speech input, playback voice, and translation are available. |
+
+Gujarati and other Indian regional languages are outside the web selector.
+The Chrome extension supports English, Hindi, and Gujarati.
 
 ## Source and build output
 
-TypeScript sources use .mts for shared modules and .ts for API handlers.
+TypeScript shared modules use .ts, the server uses .mts, and API handlers use .ts.
 The build compiles them into .compiled for the local server and tests, then
 exports browser assets into dist. app.mjs remains the browser controller.
 i18n.ts contains interface copy. Imported form data is fetched dynamically.
 
-npm start builds before starting .compiled/server.mts.
+npm start builds before starting .compiled/server.mjs.
 npm test builds before running the parser and language regression tests.
 
 ## Vercel

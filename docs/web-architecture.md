@@ -19,20 +19,24 @@ require manual submission. Ordinary email-validated questions are separate.
 This uses Google's public responder page structure, which can change.
 
 Browser recognition and synthesis are feature-detected. The translation
-provider uses Chrome's Translator API when a pair is available. The
-browser can need its own language pack, and Gujarati browser translation
-may be unavailable. A small glossary uses the same terminology as the
-extension. Latin spelling suggestions and all translations require review.
+provider uses Chrome's Translator API when a pair is available. The browser
+can need its own language pack. The web selector contains English, Hindi,
+Spanish, French, Arabic, German, Turkish, Indonesian, Vietnamese, Japanese,
+and Mandarin Chinese candidates. It excludes Gujarati and other Indian
+regional languages. A small glossary uses shared terminology where relevant.
+Latin spelling suggestions and all translations require review.
 Answers stay in page memory, travel to Google only on submission, and
 are never written to a database. Browser speech providers may process audio
 remotely according to browser settings.
 
-The assisted pane has English, Hindi, Gujarati, Spanish, and French interface
-copy. It shows reviewed glossary entries when available and uses browser
-translation for other supported language pairs. Missing translations display
-the imported text with a notice. Listen prefers a matching natural browser voice. The optional configured service
-can provide neural Gujarati speech. A bounded eSpeak speech route remains
-available, but the current browser controller avoids the basic voice fallback.
+The assisted pane has reviewed English, Hindi, Spanish, and French interface
+copy. Other eligible international languages use English interface labels
+while browser or optional service translation prepares imported form content.
+If translation fails, the original text remains visible. Listen requires a
+matching browser voice. The web speech route can generate bounded eSpeak WAV
+audio for allowed languages, but the current browser Listen control does not
+call that fallback route. Gujarati neural playback belongs to the extension's
+optional local service.
 
 Shared parser, language and interface modules are TypeScript .ts sources.
 The API handlers are .ts sources. tsc compiles them into .compiled for Node

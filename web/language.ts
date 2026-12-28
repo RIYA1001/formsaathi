@@ -1,10 +1,7 @@
 // Candidates are offered only after the browser/service capability checks pass.
 export const languages = {
-  en: { name: 'English', locale: 'en-IN' }, hi: { name: 'हिन्दी', locale: 'hi-IN' }, gu: { name: 'ગુજરાતી', locale: 'gu-IN' },
+  en: { name: 'English', locale: 'en-IN' }, hi: { name: 'हिन्दी', locale: 'hi-IN' },
   es: { name: 'Español', locale: 'es-ES' }, fr: { name: 'Français', locale: 'fr-FR' },
-  bn: { name: 'বাংলা', locale: 'bn-IN' }, mr: { name: 'मराठी', locale: 'mr-IN' }, ta: { name: 'தமிழ்', locale: 'ta-IN' },
-  te: { name: 'తెలుగు', locale: 'te-IN' }, kn: { name: 'ಕನ್ನಡ', locale: 'kn-IN' }, ml: { name: 'മലയാളം', locale: 'ml-IN' },
-  pa: { name: 'ਪੰਜਾਬੀ', locale: 'pa-IN' }, ur: { name: 'اردو', locale: 'ur-IN' }, ne: { name: 'नेपाली', locale: 'ne-NP' },
   ar: { name: 'العربية', locale: 'ar-SA' }, de: { name: 'Deutsch', locale: 'de-DE' }, tr: { name: 'Türkçe', locale: 'tr-TR' },
   id: { name: 'Bahasa Indonesia', locale: 'id-ID' }, vi: { name: 'Tiếng Việt', locale: 'vi-VN' },
   ja: { name: '日本語', locale: 'ja-JP' }, zh: { name: '普通话', locale: 'zh-CN' }
@@ -36,19 +33,17 @@ export function finalTranscript(results: ArrayLike<{ isFinal: boolean;[index: nu
 const spokenNumbers = {
   en: 'one two three four five six seven eight nine ten',
   hi: 'एक दो तीन चार पाँच छह सात आठ नौ दस',
-  gu: 'એક બે ત્રણ ચાર પાંચ છ સાત આઠ નવ દસ',
   es: 'uno dos tres cuatro cinco seis siete ocho nueve diez',
   fr: 'un deux trois quatre cinq six sept huit neuf dix'
 };
 const extraNumbers = {
   en: 'eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty',
   hi: 'ग्यारह|बारह|तेरह|चौदह|पंद्रह|सोलह|सत्रह|अठारह|उन्नीस|बीस',
-  gu: 'અગિયાર|બાર|તેર|ચૌદ|પંદર|સોળ|સત્તર|અઢાર|ઓગણીસ|વીસ',
   es: 'once|doce|trece|catorce|quince|dieciséis|diecisiete|dieciocho|diecinueve|veinte',
   fr: 'onze|douze|treize|quatorze|quinze|seize|dix-sept|dix-huit|dix-neuf|vingt'
 };
 const optionPrefixes = {
-  en: ['option'], hi: ['विकल्प', 'ऑप्शन', 'ऑप्शन नंबर'], gu: ['વિકલ્પ', 'ઓપ્શન', 'ઓપ્શન નંબર'],
+  en: ['option'], hi: ['विकल्प', 'ऑप्शन', 'ऑप्शन नंबर'],
   es: ['opción', 'opción número'], fr: ['option', 'option numéro']
 };
 const normalizeChoice = text => text.normalize('NFC').toLowerCase()
@@ -86,7 +81,7 @@ export function spokenChoices(question, transcript, lang, lookup) {
     }
   });
   if (question.type !== 'checkbox') return aliases.get(text)?.size === 1 ? [...aliases.get(text)] : [];
-  const connector = { en: 'and', hi: 'और', gu: 'અને', es: 'y', fr: 'et' }[lang];
+  const connector = { en: 'and', hi: 'और', es: 'y', fr: 'et' }[lang];
   const words = text.split(' ');
   if (words.length > 250) return [];
   // Retain at most two distinct interpretations per suffix. Accept only a
@@ -169,15 +164,15 @@ export function browserTranslation(scope = globalThis) {
 
 export const nameOrAddress = label => /\b(name|address|postal|pin code|email)\b/i.test(label);
 
-// The scripts share these Unicode offsets. Suggestions preserve unknown characters.
+// Hindi spelling suggestions preserve unknown characters for applicant review.
 export function latinSuggestion(text) {
   const consonants = 'k kh g gh ng ch chh j jh ny t th d dh n t th d dh n'.split(' ');
   const vowels = { 5: 'a', 6: 'aa', 7: 'i', 8: 'ee', 9: 'u', 10: 'oo', 15: 'e', 16: 'ai', 19: 'o', 20: 'au' };
   const signs = { 62: 'a', 63: 'i', 64: 'ee', 65: 'u', 66: 'oo', 67: 'ri', 69: 'e', 71: 'e', 72: 'ai', 73: 'o', 75: 'o', 76: 'au', 77: '' };
-  return text.replace(/[\u0900-\u097f\u0a80-\u0aff]+/gu, word => {
+  return text.replace(/[\u0900-\u097f]+/gu, word => {
     let result = '', inherent = false;
     for (const char of word) {
-      const n = char.codePointAt(0) - (char >= '઀' ? 0xa80 : 0x900);
+      const n = char.codePointAt(0) - 0x900;
       if (Object.hasOwn(signs, n)) { result += signs[n]; inherent = false; continue; }
       if (inherent) result += 'a';
       const c = consonants[n - 21] ?? ({ 42: 'p', 43: 'ph', 44: 'b', 45: 'bh', 46: 'm', 47: 'y', 48: 'r', 50: 'l', 51: 'l', 53: 'v', 54: 'sh', 55: 'sh', 56: 's', 57: 'h' })[n];
@@ -219,57 +214,56 @@ export function knownTerm(text, locale) {
   if (locale === 'en') return text;
   const key = text.toLowerCase().replace(/[’‘]/g, "'").trim();
   if (locale === 'es' || locale === 'fr') return international[key]?.[locale === 'es' ? 0 : 1];
-  if (locale !== 'hi' && locale !== 'gu') return undefined;
+  if (locale !== 'hi') return undefined;
   const terms = {
-    'date of birth': ['जन्म तिथि', 'જન્મતારીખ'], 'gender': ['लिंग', 'લિંગ'],
-    'male': ['पुरुष', 'પુરુષ'], 'female': ['महिला', 'સ્ત્રી'], 'other': ['अन्य', 'અન્ય'],
-    'yes': ['हाँ', 'હા'], 'no': ['नहीं', 'ના'], 'not applicable': ['लागू नहीं', 'લાગુ પડતું નથી'],
-    'residential address': ['निवास का पता', 'રહેઠાણનું સરનામું'],
-    'state of residence': ['निवास का राज्य', 'રહેઠાણનું રાજ્ય'],
-    'social category': ['सामाजिक श्रेणी', 'સામાજિક શ્રેણી'],
-    'full name': ['पूरा नाम', 'પૂરું નામ'], 'occupation': ['व्यवसाय', 'વ્યવસાય'],
-    'email address': ['ईमेल पता', 'ઈમેલ સરનામું'],
-    'student scholarship application form': ['विद्यार्थी छात्रवृत्ति आवेदन फ़ॉर्म', 'વિદ્યાર્થી શિષ્યવૃત્તિ અરજી ફોર્મ'],
-    'apply for financial assistance to support your education.': ['अपनी पढ़ाई के लिए आर्थिक सहायता का आवेदन करें।', 'તમારા શિક્ષણ માટે આર્થિક સહાય મેળવવા અરજી કરો.'],
-    'this is a demonstration prototype for formsaathi, not an official government of india form. please use fictional information only.': ['यह FormSaathi का प्रदर्शन नमूना है, भारत सरकार का आधिकारिक फ़ॉर्म नहीं। कृपया केवल काल्पनिक जानकारी भरें।', 'આ FormSaathiનું પ્રદર્શન નમૂનું છે, ભારત સરકારનું સત્તાવાર ફોર્મ નથી. કૃપા કરીને માત્ર કાલ્પનિક માહિતી ભરો.'],
-    "father's / guardian's name": ['पिता या अभिभावक का नाम', 'પિતા અથવા વાલીનું નામ'],
-    "father's / guardian's occupation": ['पिता या अभिभावक का व्यवसाय', 'પિતા અથવા વાલીનો વ્યવસાય'],
-    'annual family income (₹)': ['परिवार की वार्षिक आय (₹)', 'કુટુંબની વાર્ષિક આવક (₹)'],
-    'enter the total yearly family income.': ['परिवार की कुल वार्षिक आय लिखें।', 'પરિવારની કુલ વાર્ષિક આવક લખો.'],
-    'do you have a valid caste certificate?': ['क्या आपके पास मान्य जाति प्रमाणपत्र है?', 'શું તમારી પાસે માન્ય જાતિનું પ્રમાણપત્ર છે?'],
-    'current educational qualification': ['वर्तमान शैक्षिक योग्यता', 'હાલની શૈક્ષણિક લાયકાત'],
-    'available supporting documents': ['उपलब्ध सहायक दस्तावेज़', 'ઉપલબ્ધ સહાયક દસ્તાવેજો'],
-    'prefer not to say': ['बताना नहीं चाहते', 'જણાવવા માંગતા નથી'],
-    'general (ur)': ['सामान्य (अनारक्षित)', 'સામાન્ય (બિનઅનામત)'],
-    'class 10': ['कक्षा 10', 'ધોરણ 10'], 'class 12': ['कक्षा 12', 'ધોરણ 12'],
-    'iti': ['आईटीआई', 'આઈટીઆઈ'], 'diploma': ['डिप्लोमा', 'ડિપ્લોમા'],
-    'undergraduate': ['स्नातक', 'સ્નાતક'], 'postgraduate': ['स्नातकोत्तर', 'અનુસ્નાતક'],
-    'identity proof': ['पहचान प्रमाण', 'ઓળખનો પુરાવો'], 'income certificate': ['आय प्रमाणपत्र', 'આવકનું પ્રમાણપત્ર'],
-    'caste certificate': ['जाति प्रमाणपत्र', 'જાતિનું પ્રમાણપત્ર'],
-    'previous year marksheet': ['पिछले वर्ष की अंकतालिका', 'ગયા વર્ષની ગુણપત્રક'],
-    'bonafide certificate': ['बोनाफाइड प्रमाणपत्र', 'બોનાફાઇડ પ્રમાણપત્ર'],
-    'domicile certificate': ['निवास प्रमाणपत्र', 'નિવાસ પ્રમાણપત્ર'],
-    'gujarat': ['गुजरात', 'ગુજરાત'], 'maharashtra': ['महाराष्ट्र', 'મહારાષ્ટ્ર'],
-    'delhi': ['दिल्ली', 'દિલ્હી'], 'rajasthan': ['राजस्थान', 'રાજસ્થાન'],
-    'andaman and nicobar islands': ['अंडमान और निकोबार द्वीपसमूह', 'અંદમાન અને નિકોબાર ટાપુઓ'],
-    'andhra pradesh': ['आंध्र प्रदेश', 'આંધ્ર પ્રદેશ'], 'arunachal pradesh': ['अरुणाचल प्रदेश', 'અરુણાચલ પ્રદેશ'],
-    'assam': ['असम', 'આસામ'], 'bihar': ['बिहार', 'બિહાર'], 'chandigarh': ['चंडीगढ़', 'ચંડીગઢ'],
-    'chhattisgarh': ['छत्तीसगढ़', 'છત્તીસગઢ'], 'dadra and nagar haveli and daman and diu': ['दादरा और नगर हवेली तथा दमन और दीव', 'દાદરા અને નગર હવેલી અને દમણ અને દીવ'],
-    'goa': ['गोवा', 'ગોવા'], 'haryana': ['हरियाणा', 'હરિયાણા'], 'himachal pradesh': ['हिमाचल प्रदेश', 'હિમાચલ પ્રદેશ'],
-    'jammu and kashmir': ['जम्मू और कश्मीर', 'જમ્મુ અને કાશ્મીર'], 'jharkhand': ['झारखंड', 'ઝારખંડ'],
-    'karnataka': ['कर्नाटक', 'કર્ણાટક'], 'kerala': ['केरल', 'કેરળ'], 'ladakh': ['लद्दाख', 'લદ્દાખ'],
-    'lakshadweep': ['लक्षद्वीप', 'લક્ષદ્વીપ'], 'madhya pradesh': ['मध्य प्रदेश', 'મધ્ય પ્રદેશ'],
-    'manipur': ['मणिपुर', 'મણિપુર'], 'meghalaya': ['मेघालय', 'મેઘાલય'], 'mizoram': ['मिज़ोरम', 'મિઝોરમ'],
-    'nagaland': ['नागालैंड', 'નાગાલૅન્ડ'], 'odisha': ['ओडिशा', 'ઓડિશા'], 'puducherry': ['पुदुचेरी', 'પુડુચેરી'],
-    'punjab': ['पंजाब', 'પંજાબ'], 'sikkim': ['सिक्किम', 'સિક્કિમ'], 'tamil nadu': ['तमिलनाडु', 'તમિલનાડુ'],
-    'telangana': ['तेलंगाना', 'તેલંગાણા'], 'tripura': ['त्रिपुरा', 'ત્રિપુરા'], 'uttar pradesh': ['उत्तर प्रदेश', 'ઉત્તર પ્રદેશ'],
-    'uttarakhand': ['उत्तराखंड', 'ઉત્તરાખંડ'], 'west bengal': ['पश्चिम बंगाल', 'પશ્ચિમ બંગાળ'],
-    'obc': ['अन्य पिछड़ा वर्ग (OBC)', 'અન્ય પછાત વર્ગ (OBC)'],
-    'sc': ['अनुसूचित जाति (SC)', 'અનુસૂચિત જાતિ (SC)'], 'st': ['अनुसूचित जनजाति (ST)', 'અનુસૂચિત જનજાતિ (ST)']
+    'date of birth': ['जन्म तिथि'], 'gender': ['लिंग'],
+    'male': ['पुरुष'], 'female': ['महिला'], 'other': ['अन्य'],
+    'yes': ['हाँ'], 'no': ['नहीं'], 'not applicable': ['लागू नहीं'],
+    'residential address': ['निवास का पता'],
+    'state of residence': ['निवास का राज्य'],
+    'social category': ['सामाजिक श्रेणी'],
+    'full name': ['पूरा नाम'], 'occupation': ['व्यवसाय'],
+    'email address': ['ईमेल पता'],
+    'student scholarship application form': ['विद्यार्थी छात्रवृत्ति आवेदन फ़ॉर्म'],
+    'apply for financial assistance to support your education.': ['अपनी पढ़ाई के लिए आर्थिक सहायता का आवेदन करें।'],
+    'this is a demonstration prototype for formsaathi, not an official government of india form. please use fictional information only.': ['यह FormSaathi का प्रदर्शन नमूना है, भारत सरकार का आधिकारिक फ़ॉर्म नहीं। कृपया केवल काल्पनिक जानकारी भरें।'],
+    "father's / guardian's name": ['पिता या अभिभावक का नाम'],
+    "father's / guardian's occupation": ['पिता या अभिभावक का व्यवसाय'],
+    'annual family income (₹)': ['परिवार की वार्षिक आय (₹)'],
+    'enter the total yearly family income.': ['परिवार की कुल वार्षिक आय लिखें।'],
+    'do you have a valid caste certificate?': ['क्या आपके पास मान्य जाति प्रमाणपत्र है?'],
+    'current educational qualification': ['वर्तमान शैक्षिक योग्यता'],
+    'available supporting documents': ['उपलब्ध सहायक दस्तावेज़'],
+    'prefer not to say': ['बताना नहीं चाहते'],
+    'general (ur)': ['सामान्य (अनारक्षित)'],
+    'class 10': ['कक्षा 10'], 'class 12': ['कक्षा 12'],
+    'iti': ['आईटीआई'], 'diploma': ['डिप्लोमा'],
+    'undergraduate': ['स्नातक'], 'postgraduate': ['स्नातकोत्तर'],
+    'identity proof': ['पहचान प्रमाण'], 'income certificate': ['आय प्रमाणपत्र'],
+    'caste certificate': ['जाति प्रमाणपत्र'],
+    'previous year marksheet': ['पिछले वर्ष की अंकतालिका'],
+    'bonafide certificate': ['बोनाफाइड प्रमाणपत्र'],
+    'domicile certificate': ['निवास प्रमाणपत्र'],
+    'gujarat': ['गुजरात'], 'maharashtra': ['महाराष्ट्र'],
+    'delhi': ['दिल्ली'], 'rajasthan': ['राजस्थान'],
+    'andaman and nicobar islands': ['अंडमान और निकोबार द्वीपसमूह'],
+    'andhra pradesh': ['आंध्र प्रदेश'], 'arunachal pradesh': ['अरुणाचल प्रदेश'],
+    'assam': ['असम'], 'bihar': ['बिहार'], 'chandigarh': ['चंडीगढ़'],
+    'chhattisgarh': ['छत्तीसगढ़'], 'dadra and nagar haveli and daman and diu': ['दादरा और नगर हवेली तथा दमन और दीव'],
+    'goa': ['गोवा'], 'haryana': ['हरियाणा'], 'himachal pradesh': ['हिमाचल प्रदेश'],
+    'jammu and kashmir': ['जम्मू और कश्मीर'], 'jharkhand': ['झारखंड'],
+    'karnataka': ['कर्नाटक'], 'kerala': ['केरल'], 'ladakh': ['लद्दाख'],
+    'lakshadweep': ['लक्षद्वीप'], 'madhya pradesh': ['मध्य प्रदेश'],
+    'manipur': ['मणिपुर'], 'meghalaya': ['मेघालय'], 'mizoram': ['मिज़ोरम'],
+    'nagaland': ['नागालैंड'], 'odisha': ['ओडिशा'], 'puducherry': ['पुदुचेरी'],
+    'punjab': ['पंजाब'], 'sikkim': ['सिक्किम'], 'tamil nadu': ['तमिलनाडु'],
+    'telangana': ['तेलंगाना'], 'tripura': ['त्रिपुरा'], 'uttar pradesh': ['उत्तर प्रदेश'],
+    'uttarakhand': ['उत्तराखंड'], 'west bengal': ['पश्चिम बंगाल'],
+    'obc': ['अन्य पिछड़ा वर्ग (OBC)'],
+    'sc': ['अनुसूचित जाति (SC)'], 'st': ['अनुसूचित जनजाति (ST)']
   };
-  const i = locale === 'hi' ? 0 : 1;
-  if (key === "applicant's full name") return ['आवेदक का पूरा नाम', 'અરજદારનું પૂરું નામ'][i];
-  return terms[key]?.[i];
+  if (key === "applicant's full name") return 'आवेदक का पूरा नाम';
+  return terms[key]?.[0];
 }
 
 export async function responseJson(response: Response): Promise<Record<string, any>> {

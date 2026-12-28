@@ -10,6 +10,11 @@
 | [`compose.yaml`](../compose.yaml) | Defines the `web`, `extension`, `api`, and `ollama` services. |
 | [`.env.example`](../.env.example) | Shows the default Ollama URL for API use outside Compose. Compose sets its own URL for the `api` service. |
 
+| Product | Language scope | Form access |
+| --- | --- | --- |
+| Chrome extension | English, Hindi, Gujarati | Supported fields on a visible Google Form, including an authorized sign-in form. |
+| Web application | English, Hindi, and international candidates after capability checks; no Gujarati or other Indian regional languages | Public Google Forms respondent URLs only. |
+
 ## How the extension works
 
 1. The content script reads question labels, instructions, field types, and choices from the active Google Forms page.

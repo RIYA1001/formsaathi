@@ -1,4 +1,4 @@
-import { responseJson, languages, selectVoice, naturalVoice, browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition, spokenChoices, finalTranscript } from './language.js';
+import { responseJson, languages, selectVoice, browserTranslation, knownTerm, languageCodes, languageService, latinSuggestion, nameOrAddress, questionReadout, speechRecognition, spokenChoices, finalTranscript } from './language.js';
 import { locales, tr } from './i18n.js';
 
 const el = id => document.getElementById(id);
@@ -135,7 +135,7 @@ async function refreshLanguages(){
   const localMic=services.transcription && !!window.MediaRecorder && !!navigator.mediaDevices?.getUserMedia;
   const supported=await Promise.all(Object.keys(languageCodes).map(async code=>{
     if(code==='en')return code;
-    if(!matchingVoice(code) && !(code==='gu' && services.gujaratiVoice))return;
+    if(!matchingVoice(code))return;
     try{
       if(!localMic && (rejectedSpeech.has(code) || !Recognition?.available ||
           await Recognition.available({langs:[languageCodes[code]],processLocally:false,quality:'dictation'})!=='available'))return;
@@ -389,33 +389,7 @@ el('listen').onclick=async()=>{
   cancelWork();
   const synth=window.speechSynthesis;
   const parts=questionReadout(q,lang,label);
-  const readout=parts.map(part=>part.replace(/[.?!।]+$/u,'')).join('.\n')+'.';
   const controller=new AbortController(); job=controller;
-  let fellBack=false;
-  const playAudio=async(response, message)=>{
-    if(!response.ok)throw Error('Audio unavailable');
-    const blob=await response.blob();
-    if(controller.signal.aborted)return;
-    const url=URL.createObjectURL(blob);
-    audioURL=url; playing=new Audio(url);
-    playing.onplaying=()=>{if(!controller.signal.aborted)notice(message);};
-    playing.onended=()=>{if(audioURL===url){
-      URL.revokeObjectURL(url);audioURL=undefined;playing=undefined;
-      if(el('status').textContent===t(message))status('');
-    }};
-    playing.onerror=()=>{if(!controller.signal.aborted){stopVoice();notice('noVoice');}};
-    await playing.play();
-  };
-  const fallback=async()=>{
-    if(controller.signal.aborted || fellBack)return;
-    fellBack=true;
-    if(lang!=='gu' || !services.gujaratiVoice){notice('noVoice');return;}
-    notice('audioLoading');
-    try{
-      const response=await languageService('speech',lang,{language:lang,text:readout},AbortSignal.any([controller.signal,AbortSignal.timeout(90000)]));
-      await playAudio(response,'audioPlaying');
-    }catch{if(!controller.signal.aborted)notice('noVoice');}
-  };
   if(synth && !synth.getVoices().length){
     await new Promise(resolve=>{
       const finish=()=>{clearTimeout(timeout);synth.removeEventListener('voiceschanged',finish);resolve();};
@@ -424,10 +398,10 @@ el('listen').onclick=async()=>{
   }
   if(controller.signal.aborted)return;
   const voice=matchingVoice(lang);
-  if(!voice || (lang==='gu' && services.gujaratiVoice && !naturalVoice(voice))){await fallback();return;}
+  if(!voice){notice('noVoice');return;}
   // A single very long native utterance can stop before the end of a dropdown.
   const speakPart=i=>{
-    if(controller.signal.aborted||fellBack)return;
+    if(controller.signal.aborted)return;
     if(i===parts.length){if(el('status').textContent===t('audioPlaying'))status('');return;}
     const utterance=new SpeechSynthesisUtterance(parts[i]);
     utterance.voice=voice;utterance.lang=voice.lang;
@@ -435,7 +409,7 @@ el('listen').onclick=async()=>{
     el('listen').title=voice.name+' ('+voice.lang+')';
     utterance.onstart=()=>{if(!controller.signal.aborted)notice('audioPlaying');};
     utterance.onend=()=>speakPart(i+1);
-    utterance.onerror=event=>{if(!['interrupted','canceled'].includes(event.error))void fallback();};
+    utterance.onerror=event=>{if(!controller.signal.aborted && !['interrupted','canceled'].includes(event.error))notice('noVoice');};
     synth.speak(utterance);
   };
   speakPart(0);

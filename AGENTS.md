@@ -6,6 +6,11 @@
   `npm run build` there. Browser extension behavior is independent of the web UI.
 - `translation/` contains optional local speech and translation services for
   the extension. The live web app uses browser language capabilities.
+- The web language selector is English and Hindi plus international candidates
+  (Spanish, French, Arabic, German, Turkish, Indonesian, Vietnamese, Japanese,
+  and Mandarin Chinese), gated by actual voice, dictation, and translation
+  availability. Keep Gujarati and other Indian regional languages out of the
+  web selector; the extension supports English, Hindi, and Gujarati.
 - Use public respondent URLs only. Never use a live Google Form for automated
   writes. Use a test form you own for submission QA and fictional data only.
 - Keep original answers editable, keep sessions ephemeral, and do not log
@@ -24,9 +29,9 @@
   field identifiers, and assemble submitted answers. Keep the origin and
   path allowlist, bounded requests, explicit redirect handling, validation,
   and response receipt checks. Never execute imported HTML.
-- **web/api/speech.ts** produces Gujarati WAV audio via the pinned local
-  eSpeak NG WASM package. Keep request sizes and concurrency bounded and
-  avoid writing or logging text and audio. Bundle the WASM file on Vercel.
+- **web/api/speech.ts** produces WAV audio for the web language set via the
+  pinned eSpeak NG WASM package. Keep request sizes and concurrency bounded
+  and avoid writing or logging text and audio. Bundle the WASM file on Vercel.
 - **extension/entrypoints/** contains the WXT background, content script,
   side panel, and microphone prompt. Discovery reads the current respondent
   page. Filling operates only on a confirmed answer in the active form.

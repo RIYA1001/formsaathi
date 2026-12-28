@@ -21,7 +21,9 @@ See [Troubleshooting and service management](troubleshooting-and-service-managem
 
 Open the deployed HTTPS site or the local URL from
 [web installation](web-installation.md). Paste a public respondent link,
-choose a language and load the form. Select a question, then listen where
+choose Hindi or an available international language and load the form.
+The web selector does not offer Gujarati or other Indian regional languages;
+use the extension for Gujarati. Select a question, then listen where
 a matching voice is available. Speak or type, review the transcript, and
 prepare an English value or enter it yourself. Confirm the edited answer.
 Review every answer, explicitly consent, then select **Confirm and submit**.
