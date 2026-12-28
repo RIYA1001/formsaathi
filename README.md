@@ -1,14 +1,129 @@
 # FormSaathi
 
-Speak naturally. Complete forms independently.
+**Speak naturally. Complete forms independently.**
 
-FormSaathi helps people understand questions, speak or type answers, review the
-English value and confirm it. The Chrome extension works beside the original
-Google Form. The web application imports public respondent forms.
+FormSaathi is a **beta voice-first tool** for people who are more comfortable
+speaking or writing in their own language than filling a formal English form.
+It helps them understand each question, prepare an answer, and review it before
+filling or submitting. The current beta focuses on Google Forms. Government,
+medical, civic, complaint, career, examination, scholarship, and loan forms
+show the wider need; compatibility with their other form systems is a future
+goal.
+
+The **Chrome extension is the main product**: it works beside a Google Form on
+its original website. The **web app** imports public Google Forms into a
+separate workspace.
+
+## Why FormSaathi?
+
+Digital access should not depend on confident English typing. Formal terms
+can be confusing even in someone's first language. Small inputs, dates,
+dropdowns, and unfamiliar formats add friction. Some applicants then depend
+on a relative, friend, or cybercafé operator to complete a personal form.
+FormSaathi aims to give the applicant more control over that process.
+
+## Current beta
+
+| | Chrome extension | Web application |
+| --- | --- | --- |
+| Where it works | Beside the original Google Form in desktop Chrome | In a separate workspace for public respondent links |
+| Languages | English, Hindi, Gujarati | English, Hindi, Gujarati, and additional Indian and international candidates when browser and service checks pass |
+| Form access | Public forms and forms visible after Google grants the signed-in user access | Public respondent forms that load without Google sign-in |
+| Completion | Fills each supported field after confirmation; user submits on Google | Reviews answers and submits supported public responses only after explicit final confirmation |
+
+Both paths handle common text and choice questions, with compatible number,
+date, and time controls. Uploads, grids, branching, and some special or
+multi-section forms need manual work in Google Forms. FormSaathi shows
+unsupported questions instead of silently discarding them. An **80% coverage
+goal** describes the intended reach across common questions; it is **not a
+measured success rate or a guarantee for any particular form**.
+
+## Chrome extension
+
+1. Open a Google Forms respondent page and choose English, Hindi, or Gujarati
+   in the FormSaathi side panel.
+2. Select a question. Listen to its localized wording, instructions, and
+   available choices.
+3. Speak or type an answer. If speaking, review the transcript; correct it or
+   speak again.
+4. Review the prepared English value or matched original choice. Correct any
+   uncertain spelling or detail.
+5. Confirm to fill that field. Repeat and submit manually in Google Forms.
+
+The extension detects questions from the currently open form rather than from
+a fixed scholarship URL. It can assist on an account-restricted form **after
+Google grants that account access and the form is visible in Chrome**. It
+does not bypass Google sign-in or owner restrictions. Uploads stay manual;
+FormSaathi can explain the visible upload request in the chosen language.
+
+[Watch the extension walkthrough](https://www.youtube.com/watch?v=HY-vChgaABI).
+
+### Build and load in Chrome
+
+Use Node.js 22 and npm. From a fresh clone:
+
+```powershell
+git clone https://github.com/RIYA1001/formsaathi.git
+cd formsaathi
+git switch v1.3
+cd extension
+npm ci
+npm run compile
+npm run build
+```
+
+Open `chrome://extensions`, enable **Developer mode**, choose **Load
+unpacked**, and select `extension/.output/chrome-mv3`. Refresh any Google Form
+already open, then open FormSaathi from Chrome's Extensions menu. This
+repository provides a development build; deploying the website does not
+install the extension for other users.
+
+Typed answers and confirmed filling work without the local models. Built-in
+transcription, translation, and Gujarati neural playback require the optional
+API and installed models on the same computer.
+
+### Start optional local model services
+
+From the repository root, with Docker running:
+
+```powershell
+docker compose up -d --build
+docker compose exec ollama ollama pull translategemma:4b
+docker compose exec api python voice.py
+docker compose exec api python setup_gujarati.py
+```
+
+The first downloads require disk space and time; later starts reuse named
+volumes. The extension calls the API at `127.0.0.1:8000`, so keep Docker
+running for model features. Compose also exports an unpacked extension to
+`build/chrome`. No paid inference API key is required. See
+[complete setup and readiness checks](docs/installation-and-setup.md).
 
 ## Web application
 
-Requires Node.js 22 and npm.
+Paste a **public Google Forms respondent URL** or use the prefilled example.
+FormSaathi fetches the real form structure dynamically. The workspace shows
+original form text beside the assisted view, with question navigation and
+editable answer review. It prepares supported answers for Google's response
+fields. Submission requires an explicit final confirmation; success is shown
+only when Google's response receipt is recognized.
+
+The website cannot import a form that requires Google sign-in. Open that form
+in an authorized Chrome profile and use the installed extension on the
+original page. A FormSaathi website account would not grant access to someone
+else's Google Form.
+
+The web app uses browser speech recognition and matching browser voices where
+available. Its candidates include Spanish, French, Bengali, Marathi, Tamil,
+Telugu, Japanese, and Mandarin Chinese, among others. Additional languages
+are offered only after capability checks;
+availability and pronunciation depend on the browser, installed voices, and
+configured services. Typing and manual English review remain available when
+voice or translation cannot be used.
+
+### Run without Docker
+
+Use Node.js 22 and npm. From a fresh clone:
 
 ~~~powershell
 git clone https://github.com/RIYA1001/formsaathi.git
@@ -19,24 +134,17 @@ npm ci
 npm start
 ~~~
 
-Open [localhost:3000](http://localhost:3000). The web app starts without Docker,
-credentials or model downloads. Browser voice and translation capabilities
-determine which interaction languages are offered. English typing remains
-available. Review the prepared answer before confirming it.
+Open [localhost:3000](http://localhost:3000). The website starts without
+Docker, credentials, or local model downloads.
 
 <!-- Add the web application screenshot here. -->
 <p align="center">
-  <img src="/formsaathi.png" alt="FormSaathi" />
+  <img src="formsaathi.png" alt="FormSaathi" />
 </p>
 
-The app fetches form questions and choices dynamically from the supplied URL.
-It supports common text, number, email, date, time and choice fields. Grids,
-uploads, branching, and some multi-section configurations require completion
-in Google Forms. Sign-in-required forms use the original Google page with the
-extension installed. See [supported behavior and usage](docs/using-formsaathi.md).
-
-The website submits only after explicit final confirmation and reports Google's
-receipt result. Keep real answers private and use fictional data for testing.
+See [supported behavior and usage](docs/using-formsaathi.md). Use a form you own
+and fictional details for submission tests; leave the public example
+unsubmitted during QA.
 
 ### Run checks
 
@@ -51,53 +159,59 @@ For Vercel, select **web** as the project root. The build command is
 **web/api**. See [web installation](docs/web-installation.md) and
 [web architecture](docs/web-architecture.md).
 
-## Extension
+## Technology and resilience
 
-The WXT extension discovers questions on the Google Forms respondent page open
-in Chrome. It offers English, Hindi and Gujarati interaction, transcript review,
-English answer preparation and confirmed filling. Submission remains manual.
+The extension uses **WXT and TypeScript** for Google Forms discovery and
+confirmed field filling. Its optional local service uses **Python and
+FastAPI**, **faster-whisper small on CPU INT8** for transcription,
+**TranslateGemma 4B through Ollama** for translation, and a local Gujarati
+voice model for playback. Chrome speech synthesis is used when a matching
+voice is available. Voice quality, mixed-language recognition, model download
+time, and CPU/RAM needs vary by device. If a model is unavailable, applicants
+can retry or type and review the answer themselves.
 
-[Watch the extension walkthrough](https://www.youtube.com/watch?v=HY-vChgaABI)
+The standalone web app uses **Node.js and TypeScript** for public-form parsing
+and submission, and browser speech features where supported. It does not
+require the extension's Docker models to start. Neither beta path requires
+paid inference credits or an API key for its documented setup.
 
-### Build and load in Chrome
+## Privacy, safety, and accuracy
 
-From the repository root, with Node.js 22 installed:
+This project does not use applicants' recordings or answers to train a model.
+The web app keeps current drafts in page memory rather than permanently
+storing answers by default. Browser storage holds interface preferences such
+as theme; the extension remembers the selected language locally. **Cookies
+are not the basis for a privacy or security guarantee.** Browser speech
+providers and Google Forms can process data under their own terms when those
+features are used. Check those terms before entering sensitive information.
 
-~~~powershell
-cd extension
-npm ci
-npm run compile
-npm run build
-~~~
+Names, identifiers, addresses, and translated answers can be misheard or
+misinterpreted. Review each value and use manual entry for sensitive details.
+Before broader release, FormSaathi needs security testing, minimal
+permissions, clearer data-handling disclosures, and testing with real accents
+and form types. No completed privacy audit or measured accuracy is claimed.
 
-Open **chrome://extensions**, enable **Developer mode**, choose **Load unpacked**,
-and select **extension/.output/chrome-mv3**. Refresh any Google Form already open.
-Use Chrome's Extensions menu to open FormSaathi on that form.
+## Direction and pilot goals
 
-Typed field filling works independently of the local model service. Built-in
-transcription, translation and Gujarati neural speech require the local API
-and installed models on the same computer. Hosting the website does not start
-that API on another person's computer.
+**One tool. More languages. More forms.** The extension is the priority
+because it assists on the original website, including forms an authorized
+applicant opens after Google sign-in. The web app serves public Google Forms.
 
-### Start the local services
+1. **Validate Google Forms:** test accents, field types, accuracy, setup, and
+   corrections with sample scholarship forms.
+2. **Reach first users:** plan a pilot of about 100 applicants through
+   colleges, student groups, and local partners.
+3. **Expand carefully:** research AI safety and privacy, then add languages,
+   accents, and compatibility with civic, government, career, examination,
+   scholarship, loan, and medical forms. Each new website needs its own field
+   mapping and verification.
 
-From the repository root, with Docker running:
-
-~~~powershell
-docker compose up -d --build
-docker compose exec ollama ollama pull translategemma:4b
-docker compose exec api python voice.py
-docker compose exec api python setup_gujarati.py
-~~~
-
-The first model downloads take time. Later starts reuse named volumes.
-The API binds to **127.0.0.1:8000**. Docker also exports the extension to
-**build/chrome**, which can be loaded instead of the npm build.
-No API key or .env file is required.
-
-See [complete installation and readiness checks](docs/installation-and-setup.md).
-Public extension installation requires distribution through the Chrome Web
-Store. The repository currently provides a development build.
+Pilot targets of **80 out of 100 applicants completing a form independently**
+and **95% of filled values matching confirmed answers** are goals, not
+achieved results. Other measures include completion time, correction
+frequency, feedback, and unsupported-field rate. The long-term vision is to
+help people complete more digital forms in their own language on the original
+website.
 
 ## Project documentation
 
@@ -111,11 +225,3 @@ Store. The repository currently provides a development build.
 - [Product lifecycle](docs/web-lifecycle.md)
 - [Repository structure](docs/repository-structure.md)
 - [Copyright and usage rights](COPYRIGHT.md)
-
-## Direction
-
-The extension currently targets Google Forms and fills supported controls on
-the original website. The next steps are to validate accents and field types,
-recruit about 100 pilot applicants, and use their feedback to guide compatibility
-with government services, job applications and other digital forms worldwide.
-These are planned milestones.
