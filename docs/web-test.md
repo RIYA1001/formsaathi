@@ -4,7 +4,9 @@ Run `npm test` from `web`. Then start the app and open it in desktop Chrome.
 
 1. Load the prefilled public URL. Confirm the fetched scholarship title,
    required fields, dates, and option lists against the original.
-2. Switch between Hindi and Gujarati. Prepare a question, test Listen and Speak,
+2. Switch between Hindi and an offered international language such as Spanish.
+   Confirm Gujarati and other Indian regional languages are absent from the
+   web selector. Prepare a question, test Listen and Speak where supported,
    and deny microphone permission once to verify typing remains available.
 3. Enter fictional text, a valid date and multiple choices. Prepare a suggestion
    where supported, edit it, confirm and revisit the question. The edit should

@@ -25,7 +25,7 @@ const handler = {
         const state=await response.json();
         const translation=await fetch(new URL('/ready',base),{redirect:'error',signal:AbortSignal.timeout(5000)})
           .then(async res=>res.ok && (await res.json()).ready===true).catch(()=>false);
-        return reply({configured:response.ok && state.api===true,transcription:state.transcription===true,translation,gujaratiVoice:state.gujaratiVoice===true});
+        return reply({configured:response.ok && state.api===true,transcription:state.transcription===true,translation});
       } catch {return reply({configured:false});}
     }
     if(request.method!=='POST') return reply({error:'Use POST.'},405);

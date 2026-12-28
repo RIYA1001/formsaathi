@@ -27,7 +27,7 @@ FormSaathi aims to give the applicant more control over that process.
 | | Chrome extension | Web application |
 | --- | --- | --- |
 | Where it works | Beside the original Google Form in desktop Chrome | In a separate workspace for public respondent links |
-| Languages | English, Hindi, Gujarati | English, Hindi, Gujarati, and additional Indian and international candidates when browser and service checks pass |
+| Languages | English, Hindi, Gujarati | English and Hindi, plus international language candidates when browser and service checks pass |
 | Form access | Public forms and forms visible after Google grants the signed-in user access | Public respondent forms that load without Google sign-in |
 | Completion | Fills each supported field after confirmation; user submits on Google | Reviews answers and submits supported public responses only after explicit final confirmation |
 
@@ -113,13 +113,15 @@ in an authorized Chrome profile and use the installed extension on the
 original page. A FormSaathi website account would not grant access to someone
 else's Google Form.
 
-The web app uses browser speech recognition and matching browser voices where
-available. Its candidates include Spanish, French, Bengali, Marathi, Tamil,
-Telugu, Japanese, and Mandarin Chinese, among others. Additional languages
-are offered only after capability checks;
-availability and pronunciation depend on the browser, installed voices, and
-configured services. Typing and manual English review remain available when
-voice or translation cannot be used.
+The web app focuses on **international languages, with Hindi as its only Indian
+language**. The current candidate list is English, Hindi, Spanish, French,
+Arabic, German, Turkish, Indonesian, Vietnamese, Japanese, and Mandarin
+Chinese. A candidate appears in the selector only when the browser and any
+configured service report a matching voice, speech input, and translation
+path. Availability and pronunciation vary by device. Gujarati and other
+Indian regional languages remain in the extension's scope, not the web
+selector. Typing and manual English review remain available when voice or
+translation cannot be used.
 
 ### Run without Docker
 

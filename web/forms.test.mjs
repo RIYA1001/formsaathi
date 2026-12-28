@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { respondentUrl, parseForm, encodeAnswers, loadForm, submitForm } from './forms.js';
-import { browserTranslation, knownTerm, speechRecognition } from './language.js';
+import { browserTranslation, knownTerm, languageCodes, speechRecognition } from './language.js';
 import * as api from './api/forms.js';
 
 const url='https://docs.google.com/forms/d/e/1FAIpQLSdqAfO8I80GZajvcJyJVKGdiuXp-DSv3a7o0WvKOWSNHO7lGQ/viewform';
@@ -53,9 +53,10 @@ test('confirmation, Google failure, explicit retry, receipt',async()=>{
   assert.deepEqual(await submitForm(request,upstream),{submitted:true});
   assert.equal(posts,2);
 });
-test('Hindi and Gujarati terms and unsupported browser providers',async()=>{
+test('Hindi web terms, excluded regional languages, and unsupported browser providers',async()=>{
   assert.equal(knownTerm('Date of Birth','hi'),'जन्म तिथि');
-  assert.equal(knownTerm('Date of Birth','gu'),'જન્મતારીખ');
+  assert.equal(languageCodes.gu,undefined);
+  assert.equal(languageCodes.bn,undefined);
   assert.equal(speechRecognition({}),undefined);
   await assert.rejects(browserTranslation({}).translate('नमस्ते','hi','en'),/unavailable/);
 });

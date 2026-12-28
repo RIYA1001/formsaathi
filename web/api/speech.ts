@@ -23,7 +23,7 @@ const handler = {
     if (busy) return reply('The fallback voice is busy. Try again shortly.',503);
     busy=true;
     try {
-      const engine=await createEspeak({arguments:['-v',voices[language],'-s',language==='gu'?'133':'155','-g','2','-b','1','-w','question.wav',' '+text],
+      const engine=await createEspeak({arguments:['-v',voices[language],'-s','155','-g','2','-b','1','-w','question.wav',' '+text],
         print:()=>{},printErr:()=>{}});
       const wav=engine.FS.readFile('question.wav');
       if(wav.byteLength<=44) return reply('The fallback voice returned no audio.',502);
